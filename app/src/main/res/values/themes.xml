@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base parent style -->
+    <style name="Theme.JellyMarkDown" parent="Theme.Material3.DayNight.NoActionBar" />
+
+    <!-- Light Theme -->
+    <style name="Theme.JellyMarkDown.Light" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:windowBackground">@color/light_app_bg</item>
+        <item name="colorPrimary">@color/light_highlight</item>
+        <item name="colorOnPrimary">@color/light_on_highlight</item>
+        <item name="colorSurface">@color/light_surface_bg</item>
+        <item name="colorOnSurface">@color/light_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/light_text_secondary</item>
+        <item name="colorOutline">@color/light_divider</item>
+        <item name="colorError">@color/light_error</item>
+        
+        <!-- Tooltip contrast colors in Light Mode -->
+        <item name="colorSurfaceInverse">#303134</item>
+        <item name="colorOnSurfaceInverse">#F5F5F3</item>
+        
+        <item name="android:textColorHighlight">@color/light_selection_bg</item>
+        <item name="colorControlActivated">@color/light_cursor</item>
+    </style>
+
+    <!-- Dark Theme -->
+    <style name="Theme.JellyMarkDown.Dark" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/dark_app_bg</item>
+        <item name="colorPrimary">@color/dark_highlight</item>
+        <item name="colorOnPrimary">@color/dark_on_highlight</item>
+        <item name="colorSurface">@color/dark_surface_bg</item>
+        <item name="colorOnSurface">@color/dark_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/dark_text_secondary</item>
+        <item name="colorOutline">@color/dark_divider</item>
+        <item name="colorError">@color/dark_error</item>
+        
+        <!-- Tooltip contrast colors in Dark Mode -->
+        <item name="colorSurfaceInverse">#F5F5F3</item>
+        <item name="colorOnSurfaceInverse">#202124</item>
+        
+        <item name="android:textColorHighlight">@color/dark_selection_bg</item>
+        <item name="colorControlActivated">@color/dark_cursor</item>
+    </style>
+</resources>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light Mode Theme Colors -->
+    <color name="light_app_bg">#F5F5F3</color>
+    <color name="light_toolbar_bg">#ECECEA</color>
+    <color name="light_toolbar_text">#202124</color>
+    <color name="light_text_primary">#202124</color>
+    <color name="light_text_secondary">#5F6368</color>
+    <color name="light_text_disabled">#9AA0A6</color>
+    <color name="light_surface_bg">#FAFAF8</color>
+    <color name="light_editor_bg">#FAFAF8</color>
+    <color name="light_editor_text">#202124</color>
+    <color name="light_cursor">#3F51B5</color>
+    <color name="light_selection_bg">#C5CAE9</color>
+    <color name="light_divider">#D7D7D2</color>
+    <color name="light_highlight">#3F51B5</color>
+    <color name="light_on_highlight">#FFFFFF</color>
+    <color name="light_error">#B3261E</color>
+    <color name="light_link">#3159B8</color>
+    <color name="light_quote_bg">#EEEEEA</color>
+    <color name="light_quote_border">#8A8D91</color>
+    <color name="light_inline_code_bg">#E9E9E5</color>
+    <color name="light_code_block_bg">#E5E5E1</color>
+    <color name="light_code_text">#252525</color>
+    <color name="light_scrollbar">#9AA0A6</color>
+
+    <!-- Night Mode Theme Colors -->
+    <color name="dark_app_bg">#121212</color>
+    <color name="dark_toolbar_bg">#1A1A1A</color>
+    <color name="dark_toolbar_text">#E8EAED</color>
+    <color name="dark_text_primary">#E0E0E0</color>
+    <color name="dark_text_secondary">#B0B3B8</color>
+    <color name="dark_text_disabled">#73777C</color>
+    <color name="dark_surface_bg">#1B1B1B</color>
+    <color name="dark_editor_bg">#181818</color>
+    <color name="dark_editor_text">#E0E0E0</color>
+    <color name="dark_cursor">#9FA8DA</color>
+    <color name="dark_selection_bg">#39436B</color>
+    <color name="dark_divider">#343434</color>
+    <color name="dark_highlight">#9FA8DA</color>
+    <color name="dark_on_highlight">#171822</color>
+    <color name="dark_error">#F2B8B5</color>
+    <color name="dark_link">#9DB7FF</color>
+    <color name="dark_quote_bg">#1D1F21</color>
+    <color name="dark_quote_border">#777C82</color>
+    <color name="dark_inline_code_bg">#242424</color>
+    <color name="dark_code_block_bg">#202020</color>
+    <color name="dark_code_text">#E6E6E6</color>
+    <color name="dark_scrollbar">#70757A</color>
+    
+    <!-- Legacy Compatibility -->
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
