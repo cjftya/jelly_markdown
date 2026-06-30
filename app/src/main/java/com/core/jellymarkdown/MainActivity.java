@@ -198,7 +198,12 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState != null) {
             restoreInstanceState(savedInstanceState);
         } else {
-            restoreRecentFile();
+            Intent intent = getIntent();
+            if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction())) {
+                handleIntent(intent);
+            } else {
+                restoreRecentFile();
+            }
         }
     }
 
@@ -339,8 +344,8 @@ public class MainActivity extends AppCompatActivity {
     private void handleOpenFile() {
         try {
             openDocumentLauncher.launch(new String[]{
-                "text/*",
-                "application/octet-stream"
+                "text/markdown",
+                "text/x-markdown"
             });
         } catch (Exception e) {
             showToast("Cannot open file picker: " + e.getMessage());
@@ -381,7 +386,7 @@ public class MainActivity extends AppCompatActivity {
             try {
                 String fileName = getFileName(uri);
                 if (!isSupportedFile(uri, fileName)) {
-                    throw new IllegalArgumentException("Unsupported file format. (.md, .markdown, .txt supported)");
+                    throw new IllegalArgumentException("Unsupported file format. (.md, .markdown supported)");
                 }
 
                 String content = readFileContent(uri);
@@ -500,7 +505,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean isValidExtension(String fileName) {
         if (fileName == null) return false;
         String lower = fileName.toLowerCase();
-        return lower.endsWith(".md") || lower.endsWith(".markdown") || lower.endsWith(".txt");
+        return lower.endsWith(".md") || lower.endsWith(".markdown");
     }
 
     private boolean isSupportedFile(Uri uri, String fileName) {
@@ -508,7 +513,7 @@ public class MainActivity extends AppCompatActivity {
             return true;
         }
         String mimeType = getContentResolver().getType(uri);
-        return mimeType != null && (mimeType.startsWith("text/") || "application/octet-stream".equals(mimeType));
+        return "text/markdown".equals(mimeType) || "text/x-markdown".equals(mimeType);
     }
 
     private boolean isNightModeActive() {
@@ -1364,6 +1369,82 @@ public class MainActivity extends AppCompatActivity {
             if (imm != null) {
                 imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
             }
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIntent(intent);
+    }
+
+    private void handleIntent(Intent intent) {
+        if (intent == null) return;
+        String action = intent.getAction();
+        if (Intent.ACTION_VIEW.equals(action)) {
+            Uri uri = intent.getData();
+            if (uri != null) {
+                if (isEditMode) {
+                    String currentText = etMarkdownSource.getText() != null ? etMarkdownSource.getText().toString() : "";
+                    boolean isChanged = !currentText.equals(originalEditMarkdown);
+                    if (isChanged) {
+                        new AlertDialog.Builder(this)
+                            .setTitle("Unsaved Changes")
+                            .setMessage("You have unsaved changes in the current file. Discard and open the new file?")
+                            .setPositiveButton("Yes (Discard)", (dialog, which) -> {
+                                isEditMode = false;
+                                proceedWithLoadingUri(uri, intent);
+                            })
+                            .setNegativeButton("No", null)
+                            .show();
+                        return;
+                    }
+                }
+                proceedWithLoadingUri(uri, intent);
+            }
+        }
+    }
+
+    private void proceedWithLoadingUri(Uri uri, Intent intent) {
+        try {
+            int flags = intent.getFlags();
+            boolean canRead = (flags & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0;
+            boolean canWrite = (flags & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != 0;
+            boolean hasPersistable = (flags & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0;
+
+            Log.d(TAG, "proceedWithLoadingUri: Uri=" + uri + ", canRead=" + canRead + ", canWrite=" + canWrite + ", hasPersistable=" + hasPersistable);
+
+            boolean isPersistable = false;
+            if ("content".equals(uri.getScheme())) {
+                if (hasPersistable) {
+                    try {
+                        int takeFlags = 0;
+                        if (canRead) takeFlags |= Intent.FLAG_GRANT_READ_URI_PERMISSION;
+                        if (canWrite) takeFlags |= Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+                        if (takeFlags != 0) {
+                            getContentResolver().takePersistableUriPermission(uri, takeFlags);
+                            isPersistable = true;
+                        }
+                    } catch (SecurityException e) {
+                        Log.e(TAG, "Failed to take persistable permission", e);
+                    }
+                }
+            } else if ("file".equals(uri.getScheme())) {
+                isPersistable = true;
+            }
+
+            if (isPersistable) {
+                saveRecentUri(uri);
+            } else {
+                clearRecentUri();
+            }
+
+            readUriInBackground(uri);
+        } catch (Exception e) {
+            Log.e(TAG, "Error handling intent", e);
+            showToast("Failed to open file: " + e.getMessage());
+            resetToEmptyState();
         }
     }
 
