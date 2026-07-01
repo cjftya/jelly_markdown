@@ -1,3 +1,94 @@
 <resources>
     <string name="app_name">JellyMarkDown</string>
+    <string name="no_file_open">No File Open</string>
+    <string name="unknown_error">Unknown error</string>
+    <string name="markdown_clip_label">Markdown File</string>
+    <string name="default_markdown_file_name">document.md</string>
+    <string name="unnamed_file_name">unnamed</string>
+    <string name="mime_text_markdown">text/markdown</string>
+    <string name="mime_text_x_markdown">text/x-markdown</string>
+    <string name="mime_text_plain">text/plain</string>
+    <string name="loading_file">Loading file...</string>
+    <string name="saving">Saving...</string>
+    <string name="saving_new_file">Saving new file...</string>
+    <string name="applying_theme">Applying theme...</string>
+    
+    <!-- Empty State -->
+    <string name="empty_state_icon">🪼</string>
+    <string name="empty_state_title">No document is open</string>
+    <string name="empty_state_desc">Load, read, and edit long AI-generated Markdown documents.</string>
+    <string name="action_open_file">Open File</string>
+
+    <!-- Menu Titles -->
+    <string name="action_toc">TOC</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_share">Share</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- Toast Messages -->
+    <string name="toast_save_success">Saved.</string>
+    <string name="toast_save_success_google_drive">Saved to Google Drive.</string>
+    <string name="toast_save_as_success">Saved as new file.</string>
+    <string name="toast_save_as_success_google_drive">Saved as new file to Google Drive.</string>
+    <string name="toast_read_only_warning">This file is read-only or you do not have write permission.</string>
+    <string name="toast_restored_defaults">Restored to default colors.</string>
+    <string name="toast_invalid_hex">Please enter a valid HEX color code (#RRGGBB).</string>
+    <string name="toast_no_link_app">No app available to open this link.</string>
+    <string name="toast_save_as_cancelled">Save As cancelled.</string>
+    <string name="toast_file_selection_cancelled">File selection cancelled.</string>
+    <string name="toast_permission_denied">Permission denied or expired.</string>
+    <string name="toast_file_not_found">File not found. (Deleted or moved)</string>
+    <string name="toast_share_no_file">No file to share.</string>
+    <string name="toast_share_failed">Failed to share file: %1$s</string>
+    <string name="toast_open_picker_failed">Cannot open file picker: %1$s</string>
+    <string name="toast_open_file_failed">Failed to open file: %1$s</string>
+    <string name="toast_save_new_failed">Failed to save new file: %1$s</string>
+    <string name="toast_open_save_dialog_failed">Cannot open save dialog: %1$s</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_unsaved_changes_title">Unsaved Changes</string>
+    <string name="dialog_unsaved_changes_msg">You have unsaved changes in the current file. Discard and open the new file?</string>
+    <string name="dialog_discard_changes_title">Discard Changes</string>
+    <string name="dialog_discard_changes_msg">You have unsaved changes. Discard and exit?</string>
+    <string name="dialog_yes_discard">Yes (Discard)</string>
+    <string name="dialog_no">No</string>
+    <string name="dialog_no_keep_editing">No (Keep Editing)</string>
+    
+    <string name="dialog_save_failure_title">Save Failed</string>
+    <string name="dialog_save_failure_msg_google_drive">Failed to save to Google Drive. Please check write permission or network connection.</string>
+    <string name="dialog_save_failure_msg_local">Failed to save file. Please check write permission and storage space.</string>
+    
+    <string name="action_save_as">Save As</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_keep_editing">Keep Editing</string>
+    
+    <string name="share_chooser_title">Share Markdown File</string>
+    
+    <!-- Settings Dialog -->
+    <string name="settings_title">Theme Settings</string>
+    <string name="settings_display_mode">Display Mode</string>
+    <string name="settings_light_mode">Light Mode</string>
+    <string name="settings_dark_mode">Dark Mode</string>
+    <string name="settings_bg_color">Background Color (HEX)</string>
+    <string name="settings_bg_color_hint">#FFFFFF</string>
+    <string name="settings_text_color">Text Color (HEX)</string>
+    <string name="settings_text_color_hint">#000000</string>
+    <string name="settings_color_preview">Color Preview</string>
+    <string name="settings_preview_text_sample">This is a preview text.</string>
+    <string name="settings_contrast_warning">⚠️ Contrast ratio is too low, text may be hard to read!</string>
+    
+    <string name="action_apply">Apply</string>
+    <string name="action_restore_defaults">Restore Defaults</string>
+    
+    <!-- TOC Dialog -->
+    <string name="toc_title">Table of Contents</string>
+    <string name="toc_empty">This document has no headings.</string>
+
+    <!-- Errors -->
+    <string name="error_unsupported_format">Unsupported file format. (.md, .markdown supported)</string>
+    <string name="error_cannot_open_file_stream">Cannot open file stream.</string>
+    <string name="error_cannot_create_output_stream">Cannot create output stream.</string>
+    <string name="error_save_verification_failed">Save verification failed: content mismatch.</string>
 </resources>

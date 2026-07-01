@@ -16,6 +16,7 @@
     <color name="light_highlight">#3F51B5</color>
     <color name="light_on_highlight">#FFFFFF</color>
     <color name="light_error">#B3261E</color>
+    <color name="settings_contrast_warning_text">#D32F2F</color>
     <color name="light_link">#3159B8</color>
     <color name="light_quote_bg">#EEEEEA</color>
     <color name="light_quote_border">#8A8D91</color>
@@ -23,6 +24,8 @@
     <color name="light_code_block_bg">#E5E5E1</color>
     <color name="light_code_text">#252525</color>
     <color name="light_scrollbar">#9AA0A6</color>
+    <color name="light_surface_inverse">#303134</color>
+    <color name="light_on_surface_inverse">#F5F5F3</color>
 
     <!-- Night Mode Theme Colors -->
     <color name="dark_app_bg">#121212</color>
@@ -47,6 +50,8 @@
     <color name="dark_code_block_bg">#202020</color>
     <color name="dark_code_text">#E6E6E6</color>
     <color name="dark_scrollbar">#70757A</color>
+    <color name="dark_surface_inverse">#F5F5F3</color>
+    <color name="dark_on_surface_inverse">#202124</color>
     
     <!-- Legacy Compatibility -->
     <color name="black">#FF000000</color>

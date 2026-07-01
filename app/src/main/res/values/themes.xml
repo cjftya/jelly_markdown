@@ -15,8 +15,8 @@
         <item name="colorError">@color/light_error</item>
         
         <!-- Tooltip contrast colors in Light Mode -->
-        <item name="colorSurfaceInverse">#303134</item>
-        <item name="colorOnSurfaceInverse">#F5F5F3</item>
+        <item name="colorSurfaceInverse">@color/light_surface_inverse</item>
+        <item name="colorOnSurfaceInverse">@color/light_on_surface_inverse</item>
         
         <item name="android:textColorHighlight">@color/light_selection_bg</item>
         <item name="colorControlActivated">@color/light_cursor</item>
@@ -34,8 +34,8 @@
         <item name="colorError">@color/dark_error</item>
         
         <!-- Tooltip contrast colors in Dark Mode -->
-        <item name="colorSurfaceInverse">#F5F5F3</item>
-        <item name="colorOnSurfaceInverse">#202124</item>
+        <item name="colorSurfaceInverse">@color/dark_surface_inverse</item>
+        <item name="colorOnSurfaceInverse">@color/dark_on_surface_inverse</item>
         
         <item name="android:textColorHighlight">@color/dark_selection_bg</item>
         <item name="colorControlActivated">@color/dark_cursor</item>

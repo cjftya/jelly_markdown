@@ -14,7 +14,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Theme Settings"
+            android:text="@string/settings_title"
             android:textSize="18sp"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurface"
@@ -23,7 +23,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Display Mode"
+            android:text="@string/settings_display_mode"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginBottom="8dp" />
@@ -40,20 +40,20 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Light Mode" />
+                android:text="@string/settings_light_mode" />
 
             <RadioButton
                 android:id="@+id/rb_mode_dark"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Dark Mode" />
+                android:text="@string/settings_dark_mode" />
         </RadioGroup>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Background Color (HEX)"
+            android:text="@string/settings_bg_color"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginBottom="4dp" />
@@ -62,7 +62,7 @@
             android:id="@+id/et_bg_color"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="#FFFFFF"
+            android:hint="@string/settings_bg_color_hint"
             android:inputType="textCapCharacters"
             android:maxLength="7"
             android:layout_marginBottom="12dp" />
@@ -70,7 +70,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Text Color (HEX)"
+            android:text="@string/settings_text_color"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginBottom="4dp" />
@@ -79,7 +79,7 @@
             android:id="@+id/et_text_color"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="#000000"
+            android:hint="@string/settings_text_color_hint"
             android:inputType="textCapCharacters"
             android:maxLength="7"
             android:layout_marginBottom="16dp" />
@@ -87,7 +87,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Color Preview"
+            android:text="@string/settings_color_preview"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginBottom="8dp" />
@@ -113,7 +113,7 @@
                     android:id="@+id/tv_preview_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="This is a preview text."
+                    android:text="@string/settings_preview_text_sample"
                     android:textSize="16sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -122,8 +122,8 @@
             android:id="@+id/tv_contrast_warning"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="⚠️ Contrast ratio is too low, text may be hard to read!"
-            android:textColor="#D32F2F"
+            android:text="@string/settings_contrast_warning"
+            android:textColor="@color/settings_contrast_warning_text"
             android:textSize="13sp"
             android:layout_marginBottom="16dp"
             android:visibility="gone" />

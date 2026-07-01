@@ -1,0 +1,84 @@
+package com.core.jellymarkdown.data;
+
+import android.content.ContentResolver;
+import android.content.Context;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.DocumentsContract;
+import android.util.Log;
+
+public final class UriPermissionService {
+    private static final String TAG = "UriPermissionService";
+
+    private final Context context;
+
+    public UriPermissionService(Context context) {
+        this.context = context.getApplicationContext();
+    }
+
+    private ContentResolver getContentResolver() {
+        return context.getContentResolver();
+    }
+
+    public boolean checkIfUriWritable(Uri uri) {
+        if (uri == null) return false;
+
+        if ("file".equals(uri.getScheme())) {
+            try {
+                java.io.File file = new java.io.File(uri.getPath());
+                return file.exists() && file.canWrite();
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        if ("content".equals(uri.getScheme())) {
+            try (Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    int flagsIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_FLAGS);
+                    if (flagsIndex != -1) {
+                        int flags = cursor.getInt(flagsIndex);
+                        if ((flags & DocumentsContract.Document.FLAG_SUPPORTS_WRITE) == 0) {
+                            return false;
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                // Ignore query error and fall back to permission check.
+            }
+
+            try {
+                int permission = context.checkCallingOrSelfUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                if (permission != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    return false;
+                }
+            } catch (Exception e) {
+                // Ignore and keep behavior consistent with the previous fallback.
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public boolean isGoogleDriveUri(Uri uri) {
+        if (uri == null) return false;
+        String authority = uri.getAuthority();
+        return authority != null && authority.contains("com.google.android.apps.docs");
+    }
+
+    public void takePersistablePermission(Uri uri, int takeFlags) {
+        try {
+            getContentResolver().takePersistableUriPermission(uri, takeFlags);
+        } catch (SecurityException e) {
+            Log.e(TAG, "Failed to take persistable URI permission", e);
+            try {
+                getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (SecurityException se) {
+                Log.e(TAG, "Failed to take read-only persistable permission", se);
+            }
+        }
+    }
+}

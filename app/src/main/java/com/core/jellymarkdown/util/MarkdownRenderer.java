@@ -1,5 +1,10 @@
 package com.core.jellymarkdown.util;
 
+import android.content.Context;
+
+import com.core.jellymarkdown.R;
+import com.core.jellymarkdown.render.HeadingAnchorPolicy;
+
 import org.commonmark.node.Node;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.AttributeProvider;
@@ -7,11 +12,15 @@ import org.commonmark.renderer.html.AttributeProviderContext;
 import org.commonmark.renderer.html.AttributeProviderFactory;
 import org.commonmark.renderer.html.HtmlRenderer;
 
+import java.util.Locale;
+
 public class MarkdownRenderer {
 
+    private final Context context;
     private final Parser parser;
 
-    public MarkdownRenderer() {
+    public MarkdownRenderer(Context context) {
+        this.context = context.getApplicationContext();
         this.parser = Parser.builder().build();
     }
 
@@ -33,7 +42,7 @@ public class MarkdownRenderer {
                         @Override
                         public void setAttributes(Node node, String tagName, java.util.Map<String, String> attributes) {
                             if (node instanceof org.commonmark.node.Heading) {
-                                attributes.put("id", "heading-" + headingCounter);
+                                attributes.put("id", HeadingAnchorPolicy.forIndex(headingCounter));
                                 headingCounter++;
                             }
                         }
@@ -57,19 +66,19 @@ public class MarkdownRenderer {
             double luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
             isBgDark = (luminance < 0.5);
         } catch (Exception e) {
-            // fallback
+            // Use the current theme mode when a custom background cannot be parsed.
         }
 
         // Apply contrast-corrected secondary/sub-element colors based on custom background lightness
-        String textSecondary = isBgDark ? "#B0B3B8" : "#5F6368";
-        String dividerColor = isBgDark ? "#343434" : "#D7D7D2";
-        String linkColor = isBgDark ? "#9DB7FF" : "#3159B8";
-        String quoteBackground = isBgDark ? "#1D1F21" : "#EEEEEA";
-        String quoteBorder = isBgDark ? "#777C82" : "#8A8D91";
-        String inlineCodeBackground = isBgDark ? "#242424" : "#E9E9E5";
-        String codeBlockBackground = isBgDark ? "#202020" : "#E5E5E1";
-        String codeText = isBgDark ? "#E6E6E6" : "#252525";
-        String selectionBackground = isBgDark ? "#39436B" : "#C5CAE9";
+        String textSecondary = colorHex(isBgDark ? R.color.dark_text_secondary : R.color.light_text_secondary);
+        String dividerColor = colorHex(isBgDark ? R.color.dark_divider : R.color.light_divider);
+        String linkColor = colorHex(isBgDark ? R.color.dark_link : R.color.light_link);
+        String quoteBackground = colorHex(isBgDark ? R.color.dark_quote_bg : R.color.light_quote_bg);
+        String quoteBorder = colorHex(isBgDark ? R.color.dark_quote_border : R.color.light_quote_border);
+        String inlineCodeBackground = colorHex(isBgDark ? R.color.dark_inline_code_bg : R.color.light_inline_code_bg);
+        String codeBlockBackground = colorHex(isBgDark ? R.color.dark_code_block_bg : R.color.light_code_block_bg);
+        String codeText = colorHex(isBgDark ? R.color.dark_code_text : R.color.light_code_text);
+        String selectionBackground = colorHex(isBgDark ? R.color.dark_selection_bg : R.color.light_selection_bg);
 
         return "<!DOCTYPE html>\n" +
                 "<html>\n" +
@@ -191,5 +200,9 @@ public class MarkdownRenderer {
                 "    " + htmlContent + "\n" +
                 "</body>\n" +
                 "</html>";
+    }
+
+    private String colorHex(int colorResId) {
+        return String.format(Locale.US, "#%06X", 0xFFFFFF & context.getColor(colorResId));
     }
 }

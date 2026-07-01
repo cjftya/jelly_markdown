@@ -1,6 +1,7 @@
 package com.core.jellymarkdown.util;
 
 import com.core.jellymarkdown.model.TocItem;
+import com.core.jellymarkdown.render.HeadingAnchorPolicy;
 import org.commonmark.node.AbstractVisitor;
 import org.commonmark.node.Code;
 import org.commonmark.node.Heading;
@@ -29,7 +30,7 @@ public class TocExtractor {
             @Override
             public void visit(Heading heading) {
                 String title = getHeadingText(heading);
-                String anchorId = "heading-" + counter;
+                String anchorId = HeadingAnchorPolicy.forIndex(counter);
                 
                 int sourceStartOffset = findHeadingOffset(markdown, title, lastSearchIndex);
                 if (sourceStartOffset != -1) {
