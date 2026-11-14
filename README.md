@@ -1,6 +1,15 @@
-# JellyMarkDown
+# JellyMarkDown (v1.0)
+
+<p align="left">
+  <img src="app/src/main/res/mipmap-xxxhdpi/icon.png" width="96" height="96" alt="JellyMarkDown Icon" />
+</p>
 
 Android에서 Markdown 문서를 읽고 편집하는 앱이에요. AI가 생성한 긴 문서나 메모를 열고, 목차로 원하는 구간을 찾아 내용을 수정할 수 있어요.
+
+### 📥 릴리즈 APK 바로 다운로드
+- **[📦 jelly_markdown_v1.0_release.apk 다운로드](https://github.com/cjftya/jelly_markdown/raw/main/releases/jelly_markdown_v1.0_release.apk)** ([저장소 내 파일 보기](releases/jelly_markdown_v1.0_release.apk))
+
+---
 
 ## 주요 기능
 
@@ -71,18 +80,29 @@ Android SDK 경로를 `local.properties`의 `sdk.dir` 또는 `ANDROID_HOME`으�
 **Linux / macOS**
 
 ```bash
-bash ./gradlew assembleDebug
-bash ./gradlew testDebugUnitTest
+bash ./gradlew :app:assembleRelease
+bash ./gradlew :app:assembleDebug
+bash ./gradlew :app:testDebugUnitTest
 ```
 
 **Windows PowerShell**
 
 ```powershell
-.\gradlew.bat assembleDebug
-.\gradlew.bat testDebugUnitTest
+.\gradlew.bat :app:assembleRelease
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:testDebugUnitTest
 ```
 
-디버그 APK는 `app/build/outputs/apk/debug/app-debug.apk`에 생성돼요.
+### APK 다운로드 및 기기 설치
+
+- **GitHub에서 Release APK 바로 다운로드**: [jelly_markdown_v1.0_release.apk](https://github.com/cjftya/jelly_markdown/raw/main/releases/jelly_markdown_v1.0_release.apk)
+- **생성된 Release APK 경로**: `app/build/outputs/apk/release/app-release.apk` (또는 `releases/jelly_markdown_v1.0_release.apk`)
+- **생성된 Debug APK 경로**: `app/build/outputs/apk/debug/app-debug.apk`
+- **ADB 연결 기기에 직접 설치**:
+  ```powershell
+  adb install -r releases\jelly_markdown_v1.0_release.apk
+  ```
+- 또는 APK 파일을 Android 기기에서 다운로드한 뒤 파일 관리자에서 바로 실행하여 설치할 수 있어요.
 
 ## 코드 구조
 
