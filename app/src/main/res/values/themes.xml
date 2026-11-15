@@ -1,43 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Base parent style -->
-    <style name="Theme.JellyMarkDown" parent="Theme.Material3.DayNight.NoActionBar" />
+    <!-- DayNight Material 3 Theme (Light configuration) -->
+    <style name="Theme.JellyMarkDown" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/m3_light_primary</item>
+        <item name="colorOnPrimary">@color/m3_light_on_primary</item>
+        <item name="colorPrimaryContainer">@color/m3_light_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/m3_light_on_primary_container</item>
+        <item name="colorSecondary">@color/m3_light_secondary</item>
+        <item name="colorOnSecondary">@color/m3_light_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/m3_light_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/m3_light_on_secondary_container</item>
+        <item name="colorTertiary">@color/m3_light_tertiary</item>
+        <item name="colorOnTertiary">@color/m3_light_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/m3_light_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/m3_light_on_tertiary_container</item>
+        <item name="colorError">@color/m3_light_error</item>
+        <item name="colorOnError">@color/m3_light_on_error</item>
+        <item name="colorErrorContainer">@color/m3_light_error_container</item>
+        <item name="colorOnErrorContainer">@color/m3_light_on_error_container</item>
 
-    <!-- Light Theme -->
-    <style name="Theme.JellyMarkDown.Light" parent="Theme.Material3.Light.NoActionBar">
-        <item name="android:windowBackground">@color/light_app_bg</item>
-        <item name="colorPrimary">@color/light_highlight</item>
-        <item name="colorOnPrimary">@color/light_on_highlight</item>
-        <item name="colorSurface">@color/light_surface_bg</item>
-        <item name="colorOnSurface">@color/light_text_primary</item>
-        <item name="colorOnSurfaceVariant">@color/light_text_secondary</item>
-        <item name="colorOutline">@color/light_divider</item>
-        <item name="colorError">@color/light_error</item>
-        
-        <!-- Tooltip contrast colors in Light Mode -->
-        <item name="colorSurfaceInverse">@color/light_surface_inverse</item>
-        <item name="colorOnSurfaceInverse">@color/light_on_surface_inverse</item>
-        
+        <item name="android:colorBackground">@color/m3_light_background</item>
+        <item name="colorOnBackground">@color/m3_light_on_background</item>
+        <item name="colorSurface">@color/m3_light_surface</item>
+        <item name="colorOnSurface">@color/m3_light_on_surface</item>
+        <item name="colorSurfaceVariant">@color/m3_light_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/m3_light_on_surface_variant</item>
+        <item name="colorSurfaceContainerLowest">@color/m3_light_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/m3_light_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/m3_light_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/m3_light_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/m3_light_surface_container_highest</item>
+        <item name="colorOutline">@color/m3_light_outline</item>
+        <item name="colorOutlineVariant">@color/m3_light_outline_variant</item>
+        <item name="colorSurfaceInverse">@color/m3_light_surface_inverse</item>
+        <item name="colorOnSurfaceInverse">@color/m3_light_on_surface_inverse</item>
+
+        <item name="android:windowBackground">@color/m3_light_background</item>
         <item name="android:textColorHighlight">@color/light_selection_bg</item>
         <item name="colorControlActivated">@color/light_cursor</item>
+        <item name="colorControlNormal">@color/m3_light_on_surface_variant</item>
+
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.JellyMarkDown.AlertDialog</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.JellyMarkDown.BottomSheetDialog</item>
     </style>
 
-    <!-- Dark Theme -->
-    <style name="Theme.JellyMarkDown.Dark" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="android:windowBackground">@color/dark_app_bg</item>
-        <item name="colorPrimary">@color/dark_highlight</item>
-        <item name="colorOnPrimary">@color/dark_on_highlight</item>
-        <item name="colorSurface">@color/dark_surface_bg</item>
-        <item name="colorOnSurface">@color/dark_text_primary</item>
-        <item name="colorOnSurfaceVariant">@color/dark_text_secondary</item>
-        <item name="colorOutline">@color/dark_divider</item>
-        <item name="colorError">@color/dark_error</item>
-        
-        <!-- Tooltip contrast colors in Dark Mode -->
-        <item name="colorSurfaceInverse">@color/dark_surface_inverse</item>
-        <item name="colorOnSurfaceInverse">@color/dark_on_surface_inverse</item>
-        
-        <item name="android:textColorHighlight">@color/dark_selection_bg</item>
-        <item name="colorControlActivated">@color/dark_cursor</item>
+    <style name="ThemeOverlay.JellyMarkDown.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.JellyMarkDown.Dialog</item>
+    </style>
+
+    <style name="ShapeAppearance.JellyMarkDown.Dialog" parent="ShapeAppearance.Material3.Corner.ExtraLarge" />
+
+    <style name="ThemeOverlay.JellyMarkDown.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.JellyMarkDown.BottomSheet</item>
+    </style>
+
+    <style name="Widget.JellyMarkDown.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.JellyMarkDown.BottomSheet</item>
+    </style>
+
+    <style name="ShapeAppearance.JellyMarkDown.BottomSheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
     </style>
 </resources>

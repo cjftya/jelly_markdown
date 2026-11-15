@@ -61,6 +61,11 @@ dependencies {
     implementation(libs.material)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.commonmark)
+    implementation(libs.commonmark.ext.autolink)
+    implementation(libs.commonmark.ext.gfm.strikethrough)
+    implementation(libs.commonmark.ext.gfm.tables)
+    implementation(libs.commonmark.ext.task.list.items)
+    implementation(libs.commonmark.ext.yaml.front.matter)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

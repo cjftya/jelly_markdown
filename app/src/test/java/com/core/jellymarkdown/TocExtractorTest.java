@@ -71,4 +71,18 @@ public class TocExtractorTest {
         List<TocItem> noHeadings = TocExtractor.extract("Just plain text paragraph.");
         assertTrue(noHeadings.isEmpty());
     }
+
+    @Test
+    public void testYamlFrontMatterIgnoredInToc() {
+        String markdown = "---\n" +
+                "title: Metadata\n" +
+                "date: 2026-11-15\n" +
+                "---\n\n" +
+                "# First Section\n";
+
+        List<TocItem> items = TocExtractor.extract(markdown);
+        assertEquals(1, items.size());
+        assertEquals("First Section", items.get(0).getTitle());
+        assertEquals("heading-0", items.get(0).getAnchorId());
+    }
 }

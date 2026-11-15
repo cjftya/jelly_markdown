@@ -1,0 +1,104 @@
+<resources>
+    <string name="no_file_open">열린 파일 없음</string>
+    <string name="unknown_error">알 수 없는 오류</string>
+    <string name="markdown_clip_label">Markdown 파일</string>
+    <string name="unnamed_file_name">제목 없음</string>
+    <string name="loading_file">파일을 불러오는 중…</string>
+    <string name="saving">저장 중…</string>
+    <string name="saving_new_file">새 파일로 저장 중…</string>
+    <string name="applying_theme">테마 적용 중…</string>
+    <string name="read_only_badge">읽기 전용</string>
+    <string name="editing_badge">편집 중</string>
+
+    <!-- Empty State -->
+    <string name="empty_state_title">열린 문서가 없습니다</string>
+    <string name="empty_state_desc">긴 AI 생성 문서나 Markdown 메모를 열고, 읽고, 편집해 보세요.</string>
+    <string name="action_open_file">파일 열기</string>
+
+    <!-- Menu Titles -->
+    <string name="action_toc">목차</string>
+    <string name="action_edit">편집</string>
+    <string name="action_share">공유</string>
+    <string name="action_settings">테마 설정</string>
+    <string name="action_save">저장</string>
+    <string name="action_cancel">취소</string>
+    <string name="action_select">선택</string>
+
+    <!-- Toast Messages -->
+    <string name="toast_save_success">저장되었습니다.</string>
+    <string name="toast_save_success_google_drive">Google Drive에 저장되었습니다.</string>
+    <string name="toast_save_as_success">새 파일로 저장되었습니다.</string>
+    <string name="toast_save_as_success_google_drive">Google Drive에 새 파일로 저장되었습니다.</string>
+    <string name="toast_read_only_warning">읽기 전용 파일이거나 쓰기 권한이 없습니다.</string>
+    <string name="toast_restored_defaults">기본 색상으로 복원되었습니다.</string>
+    <string name="toast_invalid_hex">#RRGGBB 형식 입력</string>
+    <string name="toast_no_link_app">이 링크를 열 수 있는 앱이 없습니다.</string>
+    <string name="toast_save_as_cancelled">다른 이름으로 저장이 취소되었습니다.</string>
+    <string name="toast_file_selection_cancelled">파일 선택이 취소되었습니다.</string>
+    <string name="toast_permission_denied">접근 권한이 없거나 만료되었습니다.</string>
+    <string name="toast_file_not_found">파일을 찾을 수 없습니다. (삭제되었거나 이동됨)</string>
+    <string name="toast_share_no_file">공유할 파일이 없습니다.</string>
+    <string name="toast_share_failed">파일 공유에 실패했습니다: %1$s</string>
+    <string name="toast_open_picker_failed">파일 선택기를 열 수 없습니다: %1$s</string>
+    <string name="toast_open_file_failed">파일을 열지 못했습니다: %1$s</string>
+    <string name="toast_save_new_failed">새 파일 저장에 실패했습니다: %1$s</string>
+    <string name="toast_open_save_dialog_failed">저장 대화상자를 열 수 없습니다: %1$s</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_unsaved_changes_title">저장되지 않은 변경 사항</string>
+    <string name="dialog_unsaved_changes_msg">현재 문서에 저장되지 않은 변경 사항이 있습니다. 버리고 새 파일을 여시겠습니까?</string>
+    <string name="dialog_discard_changes_title">변경 사항 버리기</string>
+    <string name="dialog_discard_changes_msg">저장되지 않은 변경 사항이 있습니다. 저장하지 않고 나가시겠습니까?</string>
+    <string name="dialog_yes_discard">예 (버리기)</string>
+    <string name="dialog_no">아니요</string>
+    <string name="dialog_no_keep_editing">아니요 (계속 편집)</string>
+
+    <string name="dialog_save_failure_title">저장 실패</string>
+    <string name="dialog_save_failure_msg_google_drive">Google Drive에 저장하지 못했습니다. 쓰기 권한과 네트워크 연결을 확인해 주세요.</string>
+    <string name="dialog_save_failure_msg_local">파일을 저장하지 못했습니다. 쓰기 권한과 저장 공간을 확인해 주세요.</string>
+
+    <string name="action_save_as">다른 이름으로 저장</string>
+    <string name="action_retry">다시 시도</string>
+    <string name="action_keep_editing">계속 편집</string>
+
+    <string name="share_chooser_title">Markdown 파일 공유</string>
+
+    <!-- Settings Dialog -->
+    <string name="settings_title">화면 및 테마</string>
+    <string name="settings_display_mode">테마 모드</string>
+    <string name="settings_system_mode">시스템</string>
+    <string name="settings_light_mode">라이트</string>
+    <string name="settings_dark_mode">다크</string>
+    <string name="settings_palette_target">색상 팔레트</string>
+    <string name="settings_palette_light">라이트 색상</string>
+    <string name="settings_palette_dark">다크 색상</string>
+    <string name="settings_bg_color">배경색</string>
+    <string name="settings_text_color">글자색</string>
+    <string name="settings_color_change">색상 선택</string>
+    <string name="settings_color_preview">미리보기</string>
+    <string name="settings_preview_heading">Markdown 미리보기</string>
+    <string name="settings_preview_text_sample">편안한 대비율의 가독성 있는 본문 미리보기입니다.</string>
+    <string name="settings_contrast_ok">대비율 %.1f:1 · 읽기 좋음</string>
+    <string name="settings_contrast_low">낮은 대비율 (%.1f:1) · 글자가 잘 보이지 않을 수 있습니다</string>
+
+    <!-- Color Picker -->
+    <string name="color_picker_pick_bg">배경색 선택</string>
+    <string name="color_picker_pick_text">글자색 선택</string>
+    <string name="color_picker_presets">추천 색상</string>
+    <string name="color_picker_hex_label">HEX 코드</string>
+    <string name="color_picker_preview_sample">가a</string>
+
+    <string name="action_apply">적용</string>
+    <string name="action_restore_defaults">기본값</string>
+
+    <!-- TOC Dialog -->
+    <string name="toc_title">목차</string>
+    <string name="toc_heading_count">제목 %1$d개</string>
+    <string name="toc_empty">이 문서에는 제목이 없습니다.</string>
+
+    <!-- Errors -->
+    <string name="error_unsupported_format">지원하지 않는 파일 형식입니다. (.md, .markdown 지원)</string>
+    <string name="error_cannot_open_file_stream">파일 스트림을 열 수 없습니다.</string>
+    <string name="error_cannot_create_output_stream">출력 스트림을 생성할 수 없습니다.</string>
+    <string name="error_save_verification_failed">저장 검증 실패: 저장된 내용이 일치하지 않습니다.</string>
+</resources>

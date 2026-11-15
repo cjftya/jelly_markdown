@@ -2,12 +2,18 @@ package com.core.jellymarkdown.theme;
 
 import android.graphics.Color;
 
+import java.util.Locale;
+
 public final class ThemeColorUtils {
     private ThemeColorUtils() {
     }
 
     public static boolean isValidHex(String hex) {
         return hex != null && hex.matches("^#[0-9A-Fa-f]{6}$");
+    }
+
+    public static String toHex(int color) {
+        return String.format(Locale.US, "#%06X", 0xFFFFFF & color);
     }
 
     public static int safeParseColor(String hex, int fallback) {

@@ -2,6 +2,9 @@ package com.core.jellymarkdown.theme;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
+
+import androidx.appcompat.app.AppCompatDelegate;
 
 import com.core.jellymarkdown.R;
 
@@ -27,7 +30,7 @@ public final class ThemeRepository {
 
     public ThemeConfig getDefaultConfig() {
         return new ThemeConfig(
-                ThemeConfig.MODE_LIGHT,
+                ThemeConfig.MODE_SYSTEM,
                 colorHex(R.color.light_app_bg),
                 colorHex(R.color.light_text_primary),
                 colorHex(R.color.dark_app_bg),
@@ -47,8 +50,28 @@ public final class ThemeRepository {
         );
     }
 
-    public boolean isDarkTheme() {
-        return getThemeConfig().isDark();
+    public boolean isSystemDark(Context uiContext) {
+        Context target = uiContext != null ? uiContext : context;
+        int nightModeFlags = target.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return nightModeFlags == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    public boolean isDarkTheme(Context uiContext) {
+        return getThemeConfig().resolveIsDark(isSystemDark(uiContext));
+    }
+
+    public void applyNightMode(ThemeConfig config) {
+        int targetNightMode;
+        if (config.isDarkMode()) {
+            targetNightMode = AppCompatDelegate.MODE_NIGHT_YES;
+        } else if (config.isLightMode()) {
+            targetNightMode = AppCompatDelegate.MODE_NIGHT_NO;
+        } else {
+            targetNightMode = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+        }
+        if (AppCompatDelegate.getDefaultNightMode() != targetNightMode) {
+            AppCompatDelegate.setDefaultNightMode(targetNightMode);
+        }
     }
 
     public void saveThemeConfig(ThemeConfig config) {

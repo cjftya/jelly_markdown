@@ -9,7 +9,6 @@ import com.core.jellymarkdown.data.DocumentRepository;
 import com.core.jellymarkdown.data.RecentDocumentStore;
 import com.core.jellymarkdown.data.UriPermissionService;
 import com.core.jellymarkdown.model.DocumentState;
-import com.core.jellymarkdown.model.TocItem;
 import com.core.jellymarkdown.theme.ThemeConfig;
 import com.core.jellymarkdown.theme.ThemeRepository;
 import com.core.jellymarkdown.util.MarkdownRenderer;
@@ -18,6 +17,7 @@ import com.core.jellymarkdown.util.MarkdownRenderer;
 public final class DocumentSessionController {
     private static final String TAG = "DocumentSessionController";
 
+    private final Context uiContext;
     private final DocumentRepository documentRepository;
     private final RecentDocumentStore recentDocumentStore;
     private final UriPermissionService uriPermissionService;
@@ -28,6 +28,7 @@ public final class DocumentSessionController {
     private DocumentState documentState = DocumentState.empty();
 
     public DocumentSessionController(Context context, ThemeRepository themeRepository, MarkdownRenderer markdownRenderer) {
+        this.uiContext = context;
         this.documentRepository = new DocumentRepository(context);
         this.recentDocumentStore = new RecentDocumentStore(context);
         this.uriPermissionService = new UriPermissionService(context);
@@ -133,9 +134,9 @@ public final class DocumentSessionController {
     public void loadUri(Uri uri, Callback callback) {
         callback.onLoadStarted();
         ThemeConfig themeConfig = themeRepository.getThemeConfig();
-        boolean isDark = themeConfig.isDark();
+        boolean isDark = themeConfig.resolveIsDark(themeRepository.isSystemDark(uiContext));
 
-        documentTaskRunner.loadDocument(uri, isDark, themeConfig.getActiveBg(), themeConfig.getActiveText(), new DocumentTaskRunner.LoadCallback() {
+        documentTaskRunner.loadDocument(uri, isDark, themeConfig.getActiveBg(isDark), themeConfig.getActiveText(isDark), new DocumentTaskRunner.LoadCallback() {
             @Override
             public void onSuccess(LoadedDocument document) {
                 documentState = DocumentState.opened(uri, document.getFileName(), document.getContent(), document.getTocItems(), document.canWrite());
@@ -157,8 +158,8 @@ public final class DocumentSessionController {
         callback.onSaveStarted(documentState);
 
         ThemeConfig themeConfig = themeRepository.getThemeConfig();
-        boolean isDark = themeConfig.isDark();
-        documentTaskRunner.saveDocument(saveUri, editedText, isDark, themeConfig.getActiveBg(), themeConfig.getActiveText(), new DocumentTaskRunner.SaveCallback() {
+        boolean isDark = themeConfig.resolveIsDark(themeRepository.isSystemDark(uiContext));
+        documentTaskRunner.saveDocument(saveUri, editedText, isDark, themeConfig.getActiveBg(isDark), themeConfig.getActiveText(isDark), new DocumentTaskRunner.SaveCallback() {
             @Override
             public void onSuccess(SavedDocument document) {
                 documentState = documentState.withSaving(false).withContent(editedText, document.getTocItems());
@@ -185,9 +186,9 @@ public final class DocumentSessionController {
         callback.onSaveAsStarted();
         String newFileName = documentRepository.getFileName(newUri);
         ThemeConfig themeConfig = themeRepository.getThemeConfig();
-        boolean isDark = themeConfig.isDark();
+        boolean isDark = themeConfig.resolveIsDark(themeRepository.isSystemDark(uiContext));
 
-        documentTaskRunner.saveDocument(newUri, content, isDark, themeConfig.getActiveBg(), themeConfig.getActiveText(), new DocumentTaskRunner.SaveCallback() {
+        documentTaskRunner.saveDocument(newUri, content, isDark, themeConfig.getActiveBg(isDark), themeConfig.getActiveText(isDark), new DocumentTaskRunner.SaveCallback() {
             @Override
             public void onSuccess(SavedDocument document) {
                 documentState = DocumentState.opened(newUri, newFileName, content, document.getTocItems(), true);
@@ -204,11 +205,11 @@ public final class DocumentSessionController {
 
     public void renderCurrentMarkdown(Callback callback) {
         ThemeConfig themeConfig = themeRepository.getThemeConfig();
-        boolean isDark = themeConfig.isDark();
+        boolean isDark = themeConfig.resolveIsDark(themeRepository.isSystemDark(uiContext));
         callback.onThemeApplyStarted(isDark);
 
         if (documentState.hasUri() && documentState.hasMarkdown()) {
-            documentTaskRunner.renderMarkdown(documentState.getMarkdown(), isDark, themeConfig.getActiveBg(), themeConfig.getActiveText(), html -> {
+            documentTaskRunner.renderMarkdown(documentState.getMarkdown(), isDark, themeConfig.getActiveBg(isDark), themeConfig.getActiveText(isDark), html -> {
                 callback.onThemeRendered(documentState, html);
             });
         }
@@ -216,7 +217,7 @@ public final class DocumentSessionController {
 
     public String renderRestoredMarkdown(boolean isDark) {
         ThemeConfig themeConfig = themeRepository.getThemeConfig();
-        return markdownRenderer.render(documentState.getMarkdown(), isDark, themeConfig.getActiveBg(), themeConfig.getActiveText());
+        return markdownRenderer.render(documentState.getMarkdown(), isDark, themeConfig.getActiveBg(isDark), themeConfig.getActiveText(isDark));
     }
 
     public interface Callback {

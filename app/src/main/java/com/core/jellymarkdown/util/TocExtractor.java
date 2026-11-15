@@ -20,7 +20,7 @@ public class TocExtractor {
             return items;
         }
 
-        Parser parser = Parser.builder().build();
+        Parser parser = MarkdownRenderer.createParser();
         Node document = parser.parse(markdown);
 
         document.accept(new AbstractVisitor() {

@@ -5,9 +5,11 @@ import android.text.Layout;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
-import androidx.appcompat.app.AlertDialog;
-import com.core.jellymarkdown.model.TocItem;
+
 import com.core.jellymarkdown.R;
+import com.core.jellymarkdown.model.TocItem;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 import java.util.List;
 
 public class EditorController {
@@ -87,11 +89,12 @@ public class EditorController {
 
         etMarkdownSource.post(() -> {
             etMarkdownSource.requestFocus();
-            etMarkdownSource.setSelection(targetOffset);
+            int safeOffset = Math.max(0, Math.min(targetOffset, etMarkdownSource.length()));
+            etMarkdownSource.setSelection(safeOffset);
 
             Layout layout = etMarkdownSource.getLayout();
             if (layout != null) {
-                int line = layout.getLineForOffset(targetOffset);
+                int line = layout.getLineForOffset(safeOffset);
                 int lineTop = layout.getLineTop(line);
                 int scrollY = Math.max(0, lineTop - 150);
                 etMarkdownSource.scrollTo(0, scrollY);
@@ -136,15 +139,15 @@ public class EditorController {
     public void handleCancelEdit(Runnable onDiscard) {
         boolean isChanged = !getEditedText().equals(originalEditMarkdown);
         if (isChanged) {
-            new AlertDialog.Builder(layoutEditMode.getContext())
-                .setTitle(context.getString(R.string.dialog_discard_changes_title))
-                .setMessage(context.getString(R.string.dialog_discard_changes_msg))
-                .setPositiveButton(context.getString(R.string.dialog_yes_discard), (dialog, which) -> {
-                    exitEditMode(true);
-                    onDiscard.run();
-                })
-                .setNegativeButton(context.getString(R.string.dialog_no_keep_editing), null)
-                .show();
+            new MaterialAlertDialogBuilder(layoutEditMode.getContext())
+                    .setTitle(context.getString(R.string.dialog_discard_changes_title))
+                    .setMessage(context.getString(R.string.dialog_discard_changes_msg))
+                    .setPositiveButton(context.getString(R.string.dialog_yes_discard), (dialog, which) -> {
+                        exitEditMode(true);
+                        onDiscard.run();
+                    })
+                    .setNegativeButton(context.getString(R.string.dialog_no_keep_editing), null)
+                    .show();
         } else {
             exitEditMode(true);
             onDiscard.run();

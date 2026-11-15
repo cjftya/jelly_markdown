@@ -2,6 +2,8 @@ package com.core.jellymarkdown;
 
 import android.content.ClipData;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
@@ -17,9 +19,7 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -35,11 +35,13 @@ import com.core.jellymarkdown.model.DocumentState;
 import com.core.jellymarkdown.model.ScrollPosition;
 import com.core.jellymarkdown.model.TocItem;
 import com.core.jellymarkdown.theme.ThemeApplier;
-import com.core.jellymarkdown.theme.ThemeConfig;
 import com.core.jellymarkdown.theme.ThemeRepository;
 import com.core.jellymarkdown.ui.TocBottomSheet;
 import com.core.jellymarkdown.util.MarkdownRenderer;
 import com.core.jellymarkdown.util.TocExtractor;
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.FileNotFoundException;
@@ -49,8 +51,9 @@ public class MainActivity extends AppCompatActivity {
     private static final String TAG = "JellyMarkDown";
     private static final String TAG_TOC_BOTTOM_SHEET = "toc_bottom_sheet";
 
-    private Toolbar toolbar;
+    private MaterialToolbar toolbar;
     private TextView tvFileName;
+    private TextView tvStatusBadge;
     private WebView webView;
     private LinearLayout layoutEmptyState;
     private Button btnOpenFileEmpty;
@@ -79,13 +82,14 @@ public class MainActivity extends AppCompatActivity {
         @Override
         public void onLoadStarted() {
             tvFileName.setText(getString(R.string.loading_file));
+            updateDocumentBadges();
         }
 
         @Override
         public void onDocumentLoaded(DocumentState state, String htmlContent, boolean isDark) {
             scrollPosition = ScrollPosition.empty();
             showDocument(state, htmlContent);
-            updateAppColors(isDark);
+            updateSystemBars(isDark);
         }
 
         @Override
@@ -102,11 +106,11 @@ public class MainActivity extends AppCompatActivity {
 
         @Override
         public void onDocumentSaved(DocumentState state, String htmlContent, Uri savedUri) {
+            editorController.exitEditMode(true);
             showDocument(state, htmlContent);
             showToast(getString(documentSessionController.isGoogleDriveUri(savedUri)
                     ? R.string.toast_save_success_google_drive
                     : R.string.toast_save_success));
-            editorController.exitEditMode(true);
         }
 
         @Override
@@ -124,11 +128,11 @@ public class MainActivity extends AppCompatActivity {
         @Override
         public void onDocumentSavedAs(DocumentState state, String htmlContent, Uri savedUri) {
             scrollPosition = ScrollPosition.empty();
+            editorController.exitEditMode(true);
             showDocument(state, htmlContent);
             showToast(getString(documentSessionController.isGoogleDriveUri(savedUri)
                     ? R.string.toast_save_as_success_google_drive
                     : R.string.toast_save_as_success));
-            editorController.exitEditMode(true);
         }
 
         @Override
@@ -138,7 +142,7 @@ public class MainActivity extends AppCompatActivity {
 
         @Override
         public void onThemeApplyStarted(boolean isDark) {
-            updateAppColors(isDark);
+            updateSystemBars(isDark);
             DocumentState state = currentState();
             if (state.hasUri() && state.hasMarkdown()) {
                 tvFileName.setText(getString(R.string.applying_theme));
@@ -163,15 +167,18 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         themeRepository = new ThemeRepository(this);
         themeApplier = new ThemeApplier();
+        themeRepository.applyNightMode(themeRepository.getThemeConfig());
 
-        setTheme(themeRepository.isDarkTheme() ? R.style.Theme_JellyMarkDown_Dark : R.style.Theme_JellyMarkDown_Light);
-
-        super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets safeInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets safeInsets = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars()
+                            | WindowInsetsCompat.Type.displayCutout()
+                            | WindowInsetsCompat.Type.ime()
+            );
             v.setPadding(safeInsets.left, safeInsets.top, safeInsets.right, safeInsets.bottom);
             return insets;
         });
@@ -183,6 +190,7 @@ public class MainActivity extends AppCompatActivity {
         setupSafManager();
         setupBackHandling();
 
+        updateSystemBars(themeRepository.isDarkTheme(this));
         btnOpenFileEmpty.setOnClickListener(v -> handleOpenFile());
 
         if (savedInstanceState != null) {
@@ -200,6 +208,7 @@ public class MainActivity extends AppCompatActivity {
     private void bindViews() {
         toolbar = findViewById(R.id.toolbar);
         tvFileName = findViewById(R.id.tv_file_name);
+        tvStatusBadge = findViewById(R.id.tv_status_badge);
         webView = findViewById(R.id.web_view);
         layoutEmptyState = findViewById(R.id.layout_empty_state);
         btnOpenFileEmpty = findViewById(R.id.btn_open_file_empty);
@@ -219,11 +228,11 @@ public class MainActivity extends AppCompatActivity {
     private void setupToolbar() {
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayShowTitleEnabled(false);
+            getSupportActionBar().setDisplayShowTitleEnabled(true);
         }
-        toolbar.setTitle(null);
-        toolbar.setNavigationIcon(R.drawable.ic_back);
+        toolbar.setTitle(R.string.app_name);
         toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+        updateToolbarNavigation();
     }
 
     private void setupWebView() {
@@ -298,7 +307,7 @@ public class MainActivity extends AppCompatActivity {
     public boolean onPrepareOptionsMenu(Menu menu) {
         DocumentState state = currentState();
         menuCoordinator.onPrepareOptionsMenu(menu, editorController.isEditMode(), state.isSaving(), state.hasUri(), webView.getVisibility() == View.VISIBLE);
-        tintMenuIcons(menu);
+        themeApplier.tintMenuIcons(this, menu, toolbar);
         return super.onPrepareOptionsMenu(menu);
     }
 
@@ -311,7 +320,7 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onSave() { handleSaveEdit(); }
             @Override public void onCancel() { handleCancelEdit(); }
             @Override public void onShare() { handleShareFile(); }
-            @Override public void onSettings() { settingsController.showSettingsDialog(() -> documentSessionController.renderCurrentMarkdown(documentCallback)); }
+            @Override public void onSettings() { handleOpenSettings(); }
         });
         return handled || super.onOptionsItemSelected(item);
     }
@@ -322,6 +331,31 @@ public class MainActivity extends AppCompatActivity {
 
     private void handleOpenFile() {
         safManager.openFilePicker();
+    }
+
+    private void handleOpenSettings() {
+        if (!editorController.isEditMode() && webView.getVisibility() == View.VISIBLE) {
+            webViewManager.evaluateReadingPosition(value -> {
+                scrollPosition = parseReadingPosition(value);
+                openSettingsDialog();
+            });
+        } else {
+            openSettingsDialog();
+        }
+    }
+
+    private void openSettingsDialog() {
+        settingsController.showSettingsDialog(new SettingsController.SettingsCallback() {
+            @Override
+            public void onThemeAppliedWithoutRecreate() {
+                documentSessionController.renderCurrentMarkdown(documentCallback);
+            }
+
+            @Override
+            public void onSettingsDismissedWithoutApply() {
+                scrollPosition = ScrollPosition.empty();
+            }
+        });
     }
 
     private void showTocBottomSheet() {
@@ -336,26 +370,15 @@ public class MainActivity extends AppCompatActivity {
         if (!state.hasUri()) return;
 
         webViewManager.evaluateReadingPosition(value -> {
-            String anchorId = "";
-            double ratio = 0.0;
-            try {
-                if (value != null && !value.equals("null")) {
-                    String unescaped = value;
-                    if (value.startsWith("\"") && value.endsWith("\"")) {
-                        unescaped = value.substring(1, value.length() - 1)
-                                .replace("\\\"", "\"")
-                                .replace("\\\\", "\\");
-                    }
-                    org.json.JSONObject obj = new org.json.JSONObject(unescaped);
-                    anchorId = obj.optString("anchorId", "");
-                    ratio = obj.optDouble("ratio", 0.0);
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "Failed to parse JS result", e);
-            }
-
-            scrollPosition = ScrollPosition.of(anchorId, ratio);
-            editorController.enterEditMode(state.getMarkdown(), state.getTocItems(), anchorId, ratio);
+            scrollPosition = parseReadingPosition(value);
+            editorController.enterEditMode(
+                    state.getMarkdown(),
+                    state.getTocItems(),
+                    scrollPosition.getAnchorId(),
+                    scrollPosition.getRatio()
+            );
+            updateToolbarNavigation();
+            updateDocumentBadges();
             invalidateOptionsMenu();
 
             if (!state.canWrite()) {
@@ -364,8 +387,31 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private ScrollPosition parseReadingPosition(String value) {
+        String anchorId = "";
+        double ratio = 0.0;
+        try {
+            if (value != null && !value.equals("null")) {
+                String unescaped = value;
+                if (value.startsWith("\"") && value.endsWith("\"")) {
+                    unescaped = value.substring(1, value.length() - 1)
+                            .replace("\\\"", "\"")
+                            .replace("\\\\", "\\");
+                }
+                org.json.JSONObject obj = new org.json.JSONObject(unescaped);
+                anchorId = obj.optString("anchorId", "");
+                ratio = obj.optDouble("ratio", 0.0);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to parse JS result", e);
+        }
+        return ScrollPosition.of(anchorId, ratio);
+    }
+
     private void handleCancelEdit() {
         editorController.handleCancelEdit(() -> {
+            updateToolbarNavigation();
+            updateDocumentBadges();
             invalidateOptionsMenu();
             if (currentState().hasUri()) {
                 tvFileName.setText(currentState().getFileName());
@@ -416,6 +462,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showDocument(DocumentState state, String htmlContent) {
+        updateToolbarNavigation();
+        updateDocumentBadges();
         invalidateOptionsMenu();
         webView.setVisibility(View.VISIBLE);
         layoutEmptyState.setVisibility(View.GONE);
@@ -424,14 +472,44 @@ public class MainActivity extends AppCompatActivity {
         webView.loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null);
     }
 
-    private void updateAppColors(boolean isDark) {
-        themeApplier.updateAppColors(this, findViewById(R.id.main), tvFileName, toolbar, layoutEditMode, etMarkdownSource, isDark);
-        invalidateOptionsMenu();
+    private void updateToolbarNavigation() {
+        if (editorController.isEditMode()) {
+            toolbar.setNavigationIcon(R.drawable.ic_back);
+        } else {
+            toolbar.setNavigationIcon(null);
+        }
     }
 
-    private void tintMenuIcons(Menu menu) {
-        ThemeConfig themeConfig = themeRepository.getThemeConfig();
-        themeApplier.tintMenuIcons(this, menu, toolbar, themeConfig.isDark());
+    private void updateDocumentBadges() {
+        DocumentState state = currentState();
+        float density = getResources().getDisplayMetrics().density;
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setCornerRadius(100f * density);
+
+        if (editorController.isEditMode()) {
+            tvStatusBadge.setVisibility(View.VISIBLE);
+            tvStatusBadge.setText(R.string.editing_badge);
+            badgeBg.setColor(MaterialColors.getColor(
+                    tvStatusBadge, com.google.android.material.R.attr.colorPrimaryContainer, Color.LTGRAY));
+            tvStatusBadge.setTextColor(MaterialColors.getColor(
+                    tvStatusBadge, com.google.android.material.R.attr.colorOnPrimaryContainer, Color.BLACK));
+            tvStatusBadge.setBackground(badgeBg);
+        } else if (state.hasUri() && !state.canWrite()) {
+            tvStatusBadge.setVisibility(View.VISIBLE);
+            tvStatusBadge.setText(R.string.read_only_badge);
+            badgeBg.setColor(MaterialColors.getColor(
+                    tvStatusBadge, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY));
+            tvStatusBadge.setTextColor(MaterialColors.getColor(
+                    tvStatusBadge, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.BLACK));
+            tvStatusBadge.setBackground(badgeBg);
+        } else {
+            tvStatusBadge.setVisibility(View.GONE);
+        }
+    }
+
+    private void updateSystemBars(boolean isDark) {
+        themeApplier.updateSystemBars(this, isDark);
+        invalidateOptionsMenu();
     }
 
     private void restoreWebViewScrollPosition() {
@@ -454,14 +532,14 @@ public class MainActivity extends AppCompatActivity {
                 savedInstanceState.getDouble("last_scroll_ratio", 0.0)
         );
 
-        ThemeConfig themeConfig = themeRepository.getThemeConfig();
-        updateAppColors(themeConfig.isDark());
+        boolean isDark = themeRepository.isDarkTheme(this);
+        updateSystemBars(isDark);
 
         if (restoredUri != null) {
             List<TocItem> tocItems = TocExtractor.extract(markdown);
             DocumentState restoredState = DocumentState.opened(restoredUri, fileName, markdown, tocItems, canWrite);
             documentSessionController.setDocumentState(restoredState);
-            String html = documentSessionController.renderRestoredMarkdown(themeConfig.isDark());
+            String html = documentSessionController.renderRestoredMarkdown(isDark);
             showDocument(restoredState, html);
         } else {
             documentSessionController.clearState(false);
@@ -469,9 +547,21 @@ public class MainActivity extends AppCompatActivity {
 
         if (isEdit) {
             String editedText = savedInstanceState.getString("edited_markdown", "");
+            int editSelection = savedInstanceState.getInt("edit_selection", -1);
             DocumentState state = currentState();
             editorController.enterEditMode(state.getMarkdown(), state.getTocItems(), scrollPosition.getAnchorId(), scrollPosition.getRatio());
             etMarkdownSource.setText(editedText);
+            if (editSelection >= 0) {
+                int safeSel = Math.min(editSelection, editedText.length());
+                etMarkdownSource.post(() -> {
+                    if (etMarkdownSource.length() >= safeSel) {
+                        etMarkdownSource.setSelection(safeSel);
+                    }
+                });
+            }
+            updateToolbarNavigation();
+            updateDocumentBadges();
+            invalidateOptionsMenu();
         }
     }
 
@@ -487,6 +577,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (editorController.isEditMode() && etMarkdownSource.getText() != null) {
             outState.putString("edited_markdown", etMarkdownSource.getText().toString());
+            outState.putInt("edit_selection", Math.max(0, etMarkdownSource.getSelectionStart()));
         }
         if (state.hasUri()) {
             outState.putString("current_uri", state.getUri().toString());
@@ -502,8 +593,9 @@ public class MainActivity extends AppCompatActivity {
         tvFileName.setText(getString(R.string.no_file_open));
         documentSessionController.clearState(true);
         scrollPosition = ScrollPosition.empty();
-        updateAppColors(themeRepository.getThemeConfig().isDark());
-        invalidateOptionsMenu();
+        updateToolbarNavigation();
+        updateDocumentBadges();
+        updateSystemBars(themeRepository.isDarkTheme(this));
     }
 
     private void showLoadFailure(Exception e) {
@@ -524,7 +616,7 @@ public class MainActivity extends AppCompatActivity {
                 ? getString(R.string.dialog_save_failure_msg_google_drive)
                 : getString(R.string.dialog_save_failure_msg_local);
 
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.dialog_save_failure_title))
                 .setMessage(errMsg)
                 .setPositiveButton(getString(R.string.action_save_as), (dialog, which) -> onSaveAs.run())
@@ -558,7 +650,7 @@ public class MainActivity extends AppCompatActivity {
             if (editorController.isEditMode()) {
                 String currentText = editorController.getEditedText();
                 if (!currentText.equals(editorController.getOriginalEditMarkdown())) {
-                    new AlertDialog.Builder(this)
+                    new MaterialAlertDialogBuilder(this)
                             .setTitle(getString(R.string.dialog_unsaved_changes_title))
                             .setMessage(getString(R.string.dialog_unsaved_changes_msg))
                             .setPositiveButton(getString(R.string.dialog_yes_discard), (dialog, which) -> {

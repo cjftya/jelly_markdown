@@ -1,20 +1,22 @@
 <resources>
-    <string name="app_name">JellyMarkDown</string>
+    <string name="app_name" translatable="false">JellyMarkDown</string>
     <string name="no_file_open">No File Open</string>
     <string name="unknown_error">Unknown error</string>
     <string name="markdown_clip_label">Markdown File</string>
-    <string name="default_markdown_file_name">document.md</string>
+    <string name="default_markdown_file_name" translatable="false">document.md</string>
     <string name="unnamed_file_name">unnamed</string>
-    <string name="mime_text_markdown">text/markdown</string>
-    <string name="mime_text_x_markdown">text/x-markdown</string>
-    <string name="mime_text_plain">text/plain</string>
+    <string name="mime_text_markdown" translatable="false">text/markdown</string>
+    <string name="mime_text_x_markdown" translatable="false">text/x-markdown</string>
+    <string name="mime_text_plain" translatable="false">text/plain</string>
     <string name="loading_file">Loading file...</string>
     <string name="saving">Saving...</string>
     <string name="saving_new_file">Saving new file...</string>
     <string name="applying_theme">Applying theme...</string>
-    
+    <string name="read_only_badge">Read-only</string>
+    <string name="editing_badge">Editing</string>
+
     <!-- Empty State -->
-    <string name="empty_state_icon">🪼</string>
+    <string name="empty_state_icon" translatable="false">🪼</string>
     <string name="empty_state_title">No document is open</string>
     <string name="empty_state_desc">Load, read, and edit long AI-generated Markdown documents.</string>
     <string name="action_open_file">Open File</string>
@@ -26,6 +28,7 @@
     <string name="action_settings">Settings</string>
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_select">Select</string>
 
     <!-- Toast Messages -->
     <string name="toast_save_success">Saved.</string>
@@ -34,7 +37,7 @@
     <string name="toast_save_as_success_google_drive">Saved as new file to Google Drive.</string>
     <string name="toast_read_only_warning">This file is read-only or you do not have write permission.</string>
     <string name="toast_restored_defaults">Restored to default colors.</string>
-    <string name="toast_invalid_hex">Please enter a valid HEX color code (#RRGGBB).</string>
+    <string name="toast_invalid_hex">Enter #RRGGBB</string>
     <string name="toast_no_link_app">No app available to open this link.</string>
     <string name="toast_save_as_cancelled">Save As cancelled.</string>
     <string name="toast_file_selection_cancelled">File selection cancelled.</string>
@@ -55,36 +58,50 @@
     <string name="dialog_yes_discard">Yes (Discard)</string>
     <string name="dialog_no">No</string>
     <string name="dialog_no_keep_editing">No (Keep Editing)</string>
-    
+
     <string name="dialog_save_failure_title">Save Failed</string>
     <string name="dialog_save_failure_msg_google_drive">Failed to save to Google Drive. Please check write permission or network connection.</string>
     <string name="dialog_save_failure_msg_local">Failed to save file. Please check write permission and storage space.</string>
-    
+
     <string name="action_save_as">Save As</string>
     <string name="action_retry">Retry</string>
     <string name="action_keep_editing">Keep Editing</string>
-    
+
     <string name="share_chooser_title">Share Markdown File</string>
-    
+
     <!-- Settings Dialog -->
-    <string name="settings_title">Theme Settings</string>
-    <string name="settings_display_mode">Display Mode</string>
-    <string name="settings_light_mode">Light Mode</string>
-    <string name="settings_dark_mode">Dark Mode</string>
-    <string name="settings_bg_color">Background Color (HEX)</string>
-    <string name="settings_bg_color_hint">#FFFFFF</string>
-    <string name="settings_text_color">Text Color (HEX)</string>
-    <string name="settings_text_color_hint">#000000</string>
-    <string name="settings_color_preview">Color Preview</string>
-    <string name="settings_preview_text_sample">This is a preview text.</string>
-    <string name="settings_contrast_warning">⚠️ Contrast ratio is too low, text may be hard to read!</string>
-    
+    <string name="settings_title">Appearance</string>
+    <string name="settings_display_mode">Theme Mode</string>
+    <string name="settings_system_mode">System</string>
+    <string name="settings_light_mode">Light</string>
+    <string name="settings_dark_mode">Dark</string>
+    <string name="settings_palette_target">Color Palette</string>
+    <string name="settings_palette_light">Light Palette</string>
+    <string name="settings_palette_dark">Dark Palette</string>
+    <string name="settings_bg_color">Background Color</string>
+    <string name="settings_text_color">Text Color</string>
+    <string name="settings_color_change">Pick color</string>
+    <string name="settings_color_preview">Preview</string>
+    <string name="settings_preview_heading">Markdown Preview</string>
+    <string name="settings_preview_text_sample">Readable typography with comfortable contrast.</string>
+    <string name="settings_contrast_ok">Contrast %.1f:1 · Readable</string>
+    <string name="settings_contrast_low">Low contrast (%.1f:1) · Text may be hard to read</string>
+
+    <!-- Color Picker -->
+    <string name="color_picker_pick_bg">Background Color</string>
+    <string name="color_picker_pick_text">Text Color</string>
+    <string name="color_picker_presets">Quick Presets</string>
+    <string name="color_picker_hex_label">HEX Code</string>
+    <string name="color_picker_preview_sample">Aa</string>
+
     <string name="action_apply">Apply</string>
-    <string name="action_restore_defaults">Restore Defaults</string>
-    
+    <string name="action_restore_defaults">Defaults</string>
+
     <!-- TOC Dialog -->
     <string name="toc_title">Table of Contents</string>
+    <string name="toc_heading_count">%1$d headings</string>
     <string name="toc_empty">This document has no headings.</string>
+    <string name="toc_level_label" translatable="false">H%1$d</string>
 
     <!-- Errors -->
     <string name="error_unsupported_format">Unsupported file format. (.md, .markdown supported)</string>

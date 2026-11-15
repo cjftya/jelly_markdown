@@ -1,17 +1,24 @@
 package com.core.jellymarkdown.ui;
 
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.core.jellymarkdown.R;
 import com.core.jellymarkdown.model.TocItem;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.android.material.color.MaterialColors;
+
+import java.util.Collections;
 import java.util.List;
 
 public class TocBottomSheet extends BottomSheetDialogFragment {
@@ -23,8 +30,13 @@ public class TocBottomSheet extends BottomSheetDialogFragment {
     private final List<TocItem> tocItems;
     private final TocSelectionListener listener;
 
+    public TocBottomSheet() {
+        this.tocItems = Collections.emptyList();
+        this.listener = null;
+    }
+
     public TocBottomSheet(List<TocItem> tocItems, TocSelectionListener listener) {
-        this.tocItems = tocItems;
+        this.tocItems = tocItems != null ? tocItems : Collections.emptyList();
         this.listener = listener;
     }
 
@@ -38,15 +50,24 @@ public class TocBottomSheet extends BottomSheetDialogFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        if (listener == null && savedInstanceState != null) {
+            dismissAllowingStateLoss();
+            return;
+        }
+
         RecyclerView rvToc = view.findViewById(R.id.rv_toc);
         TextView tvTocEmpty = view.findViewById(R.id.tv_toc_empty);
+        TextView tvTocCount = view.findViewById(R.id.tv_toc_count);
 
-        if (tocItems == null || tocItems.isEmpty()) {
+        if (tocItems.isEmpty()) {
             rvToc.setVisibility(View.GONE);
             tvTocEmpty.setVisibility(View.VISIBLE);
+            tvTocCount.setVisibility(View.GONE);
         } else {
             rvToc.setVisibility(View.VISIBLE);
             tvTocEmpty.setVisibility(View.GONE);
+            tvTocCount.setVisibility(View.VISIBLE);
+            tvTocCount.setText(getString(R.string.toc_heading_count, tocItems.size()));
             rvToc.setLayoutManager(new LinearLayoutManager(getContext()));
             rvToc.setAdapter(new TocAdapter());
         }
@@ -64,21 +85,38 @@ public class TocBottomSheet extends BottomSheetDialogFragment {
         @Override
         public void onBindViewHolder(@NonNull TocViewHolder holder, int position) {
             TocItem item = tocItems.get(position);
+            int level = Math.max(1, Math.min(6, item.getLevel()));
             holder.tvTitle.setText(item.getTitle());
+            holder.tvLevel.setText(getString(R.string.toc_level_label, level));
 
-            // Calculate indentation based on level (h1 = level 1, h2 = level 2, etc.)
             float density = getResources().getDisplayMetrics().density;
-            int indentLeft = (int) ((item.getLevel() - 1) * 20 * density) + (int) (16 * density);
-            holder.tvTitle.setPadding(indentLeft, holder.tvTitle.getPaddingTop(), holder.tvTitle.getPaddingRight(), holder.tvTitle.getPaddingBottom());
+            int indentLeft = (int) ((level - 1) * 16 * density) + (int) (20 * density);
+            holder.itemView.setPadding(
+                    indentLeft,
+                    holder.itemView.getPaddingTop(),
+                    holder.itemView.getPaddingRight(),
+                    holder.itemView.getPaddingBottom()
+            );
 
-            // Text formatting based on level
-            if (item.getLevel() == 1) {
-                holder.tvTitle.setTextSize(17);
-                holder.tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
-            } else if (item.getLevel() == 2) {
+            GradientDrawable pillBg = new GradientDrawable();
+            pillBg.setCornerRadius(6f * density);
+            if (level <= 2) {
+                pillBg.setColor(MaterialColors.getColor(
+                        holder.tvLevel, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY));
+                holder.tvLevel.setTextColor(MaterialColors.getColor(
+                        holder.tvLevel, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.DKGRAY));
+            } else {
+                pillBg.setColor(MaterialColors.getColor(
+                        holder.tvLevel, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.LTGRAY));
+                holder.tvLevel.setTextColor(MaterialColors.getColor(
+                        holder.tvLevel, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY));
+            }
+            holder.tvLevel.setBackground(pillBg);
+
+            if (level == 1) {
                 holder.tvTitle.setTextSize(16);
                 holder.tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
-            } else if (item.getLevel() == 3) {
+            } else if (level == 2) {
                 holder.tvTitle.setTextSize(15);
                 holder.tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
             } else {
@@ -101,10 +139,12 @@ public class TocBottomSheet extends BottomSheetDialogFragment {
     }
 
     private static class TocViewHolder extends RecyclerView.ViewHolder {
+        final TextView tvLevel;
         final TextView tvTitle;
 
         TocViewHolder(View view) {
             super(view);
+            this.tvLevel = view.findViewById(R.id.tv_item_level);
             this.tvTitle = view.findViewById(R.id.tv_item_title);
         }
     }
