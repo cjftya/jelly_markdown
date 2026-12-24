@@ -19,10 +19,11 @@ public final class SaveDocumentUseCase {
     }
 
     public SavedDocument execute(Uri uri, String content, boolean isDark, String bg, String textColor) throws Exception {
-        documentRepository.writeFileContent(uri, content);
         List<TocItem> tocItems = TocExtractor.extract(content);
         String html = markdownRenderer.render(content, isDark, bg, textColor);
 
-        return new SavedDocument(tocItems, html);
+        String name = documentRepository.getFileName(uri);
+        documentRepository.writeFileContent(uri, content);
+        return new SavedDocument(name, tocItems, html);
     }
 }

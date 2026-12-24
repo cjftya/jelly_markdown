@@ -1,112 +1,54 @@
 package com.core.jellymarkdown.document;
 
-import android.net.Uri;
-import android.os.Handler;
-import android.os.Looper;
-
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
-public final class DocumentTaskRunner {
-    private final LoadDocumentUseCase loadDocumentUseCase;
-    private final SaveDocumentUseCase saveDocumentUseCase;
-    private final RenderDocumentUseCase renderDocumentUseCase;
-    private final ExecutorService executorService = Executors.newSingleThreadExecutor();
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final AtomicInteger currentGenerationId = new AtomicInteger(0);
+/** Called on the UI thread. Only superseded previews may be dropped. */
+final class DocumentTaskRunner {
+    private final ExecutorService worker;
+    private final Executor main;
+    private boolean closed;
+    private int preview;
 
-    private volatile boolean isShutdown = false;
-
-    public DocumentTaskRunner(
-            LoadDocumentUseCase loadDocumentUseCase,
-            SaveDocumentUseCase saveDocumentUseCase,
-            RenderDocumentUseCase renderDocumentUseCase
-    ) {
-        this.loadDocumentUseCase = loadDocumentUseCase;
-        this.saveDocumentUseCase = saveDocumentUseCase;
-        this.renderDocumentUseCase = renderDocumentUseCase;
+    DocumentTaskRunner(ExecutorService worker, Executor main) {
+        this.worker = worker;
+        this.main = main;
     }
 
-    private int nextGenerationId() {
-        return currentGenerationId.incrementAndGet();
+    void shutdown() {
+        closed = true;
+        worker.shutdown(); // Finish accepted writes, including close and verification.
     }
 
-    private boolean isActiveGeneration(int targetGenerationId) {
-        return !isShutdown && targetGenerationId == currentGenerationId.get();
+    <T> void submit(Callable<T> task, Consumer<T> success, Consumer<Exception> failure) {
+        preview++;
+        enqueue(task, success, failure);
     }
 
-    public void shutdown() {
-        isShutdown = true;
-        currentGenerationId.incrementAndGet();
-        mainHandler.removeCallbacksAndMessages(null);
-        executorService.shutdownNow();
+    void render(Callable<String> task, Consumer<String> success, Consumer<Exception> failure) {
+        int expected = ++preview;
+        enqueue(task, html -> {
+            if (preview == expected) success.accept(html);
+        }, e -> {
+            if (preview == expected) failure.accept(e);
+        });
     }
 
-    public void loadDocument(Uri uri, boolean isDark, String bg, String textColor, LoadCallback callback) {
-        if (isShutdown) return;
-        final int targetGenerationId = nextGenerationId();
-
-        executorService.execute(() -> {
+    private <T> void enqueue(Callable<T> task, Consumer<T> success, Consumer<Exception> failure) {
+        if (closed) return;
+        worker.execute(() -> {
             try {
-                LoadedDocument result = loadDocumentUseCase.execute(uri, isDark, bg, textColor);
-                mainHandler.post(() -> {
-                    if (!isActiveGeneration(targetGenerationId)) return;
-                    callback.onSuccess(result);
+                T value = task.call();
+                main.execute(() -> {
+                    if (!closed) success.accept(value);
                 });
             } catch (Exception e) {
-                mainHandler.post(() -> {
-                    if (!isActiveGeneration(targetGenerationId)) return;
-                    callback.onFailure(e);
+                main.execute(() -> {
+                    if (!closed) failure.accept(e);
                 });
             }
         });
-    }
-
-    public void saveDocument(Uri uri, String content, boolean isDark, String bg, String textColor, SaveCallback callback) {
-        if (isShutdown) return;
-        final int targetGenerationId = nextGenerationId();
-
-        executorService.execute(() -> {
-            try {
-                SavedDocument result = saveDocumentUseCase.execute(uri, content, isDark, bg, textColor);
-                mainHandler.post(() -> {
-                    if (!isActiveGeneration(targetGenerationId)) return;
-                    callback.onSuccess(result);
-                });
-            } catch (Exception e) {
-                mainHandler.post(() -> {
-                    if (!isActiveGeneration(targetGenerationId)) return;
-                    callback.onFailure(e);
-                });
-            }
-        });
-    }
-
-    public void renderMarkdown(String content, boolean isDark, String bg, String textColor, RenderCallback callback) {
-        if (isShutdown) return;
-        final int targetGenerationId = nextGenerationId();
-
-        executorService.execute(() -> {
-            String html = renderDocumentUseCase.execute(content, isDark, bg, textColor);
-            mainHandler.post(() -> {
-                if (!isActiveGeneration(targetGenerationId)) return;
-                callback.onSuccess(html);
-            });
-        });
-    }
-
-    public interface LoadCallback {
-        void onSuccess(LoadedDocument document);
-        void onFailure(Exception e);
-    }
-
-    public interface SaveCallback {
-        void onSuccess(SavedDocument document);
-        void onFailure(Exception e);
-    }
-
-    public interface RenderCallback {
-        void onSuccess(String html);
     }
 }

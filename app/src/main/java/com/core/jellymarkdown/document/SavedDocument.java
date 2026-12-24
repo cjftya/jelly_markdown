@@ -10,7 +10,12 @@ public final class SavedDocument {
     private final List<TocItem> tocItems;
     private final String htmlContent;
 
-    public SavedDocument(List<TocItem> tocItems, String htmlContent) {
+    private final String fileName;
+
+    public String getFileName() { return fileName; }
+
+    public SavedDocument(String fileName, List<TocItem> tocItems, String htmlContent) {
+        this.fileName = fileName;
         this.tocItems = Collections.unmodifiableList(new ArrayList<>(tocItems != null ? tocItems : Collections.emptyList()));
         this.htmlContent = htmlContent != null ? htmlContent : "";
     }

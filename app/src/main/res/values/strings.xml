@@ -115,4 +115,6 @@
     <string name="callout_important">❗ Important</string>
     <string name="callout_warning">⚠️ Warning</string>
     <string name="callout_caution">🛑 Caution</string>
+    <string name="draft_unavailable">Could not restore your edits. Reopening the original file without saving.</string>
+    <string name="document_busy">A document operation is in progress. Open the file again when it finishes.</string>
 </resources>

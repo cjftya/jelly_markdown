@@ -17,6 +17,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -33,12 +34,9 @@ import com.core.jellymarkdown.manager.SettingsController;
 import com.core.jellymarkdown.manager.WebViewManager;
 import com.core.jellymarkdown.model.DocumentState;
 import com.core.jellymarkdown.model.ScrollPosition;
-import com.core.jellymarkdown.model.TocItem;
 import com.core.jellymarkdown.theme.ThemeApplier;
 import com.core.jellymarkdown.theme.ThemeRepository;
 import com.core.jellymarkdown.ui.TocBottomSheet;
-import com.core.jellymarkdown.util.MarkdownRenderer;
-import com.core.jellymarkdown.util.TocExtractor;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -47,22 +45,11 @@ import com.google.android.material.textfield.TextInputEditText;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "JellyMarkDown";
     private static final String TAG_TOC_BOTTOM_SHEET = "toc_bottom_sheet";
-    private static final String STATE_CACHE_DIR = "state_cache";
-    private static final String CACHE_CURRENT_MARKDOWN = "current_markdown.md";
-    private static final String CACHE_ORIGINAL_EDIT_MARKDOWN = "original_edit_markdown.md";
-    private static final String CACHE_EDITED_MARKDOWN = "edited_markdown.md";
 
     private MaterialToolbar toolbar;
     private TextView tvFileName;
@@ -77,7 +64,6 @@ public class MainActivity extends AppCompatActivity {
     private OnBackPressedCallback editBackCallback;
 
     private SafManager safManager;
-    private MarkdownRenderer markdownRenderer;
 
     private ThemeRepository themeRepository;
     private ThemeApplier themeApplier;
@@ -94,15 +80,24 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @Override
+        public void onDraftMissing() {
+            showToast(getString(R.string.draft_unavailable));
+        }
+
+        @Override
         public void onLoadStarted() {
+            editorController.exitEditMode(false);
+            updateToolbarNavigation();
+            syncBusyState();
             tvFileName.setText(getString(R.string.loading_file));
             updateDocumentBadges();
         }
 
         @Override
         public void onDocumentLoaded(DocumentState state, String htmlContent, boolean isDark) {
-            scrollPosition = ScrollPosition.empty();
+            if (documentSessionController.getDraft() == null) scrollPosition = ScrollPosition.empty();
             showDocument(state, htmlContent);
+            restoreEditor();
             updateSystemBars(isDark);
         }
 
@@ -114,7 +109,7 @@ public class MainActivity extends AppCompatActivity {
 
         @Override
         public void onSaveStarted(DocumentState state) {
-            invalidateOptionsMenu();
+            syncBusyState();
             tvFileName.setText(getString(R.string.saving));
         }
 
@@ -129,14 +124,14 @@ public class MainActivity extends AppCompatActivity {
 
         @Override
         public void onSaveFailed(DocumentState state, Uri saveUri, String editedText, Exception e) {
-            invalidateOptionsMenu();
+            syncBusyState();
             tvFileName.setText(state.getFileName());
             showSaveFailureDialog(saveUri, e, () -> handleSaveEdit(), () -> launchSaveAs(editedText));
         }
 
         @Override
         public void onSaveAsStarted() {
-            invalidateOptionsMenu();
+            syncBusyState();
             tvFileName.setText(getString(R.string.saving_new_file));
         }
 
@@ -151,7 +146,7 @@ public class MainActivity extends AppCompatActivity {
 
         @Override
         public void onSaveAsFailed(Exception e) {
-            invalidateOptionsMenu();
+            syncBusyState();
             DocumentState state = currentState();
             tvFileName.setText(state.hasUri() ? state.getFileName() : getString(R.string.no_file_open));
             showToast(getString(R.string.toast_save_new_failed, getErrorMessage(e)));
@@ -220,12 +215,11 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState != null) {
             restoreInstanceState(savedInstanceState);
         } else {
-            clearStateCache();
             Intent intent = getIntent();
             if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction())) {
                 handleIntent(intent);
             } else {
-                documentSessionController.restoreRecentFile(documentCallback);
+                documentSessionController.restoreRecentFile();
             }
         }
     }
@@ -242,12 +236,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupControllers() {
-        markdownRenderer = new MarkdownRenderer(this);
         webViewManager = new WebViewManager(webView);
         editorController = new EditorController(this, layoutEditMode, etMarkdownSource, webView);
         settingsController = new SettingsController(this, themeRepository);
         menuCoordinator = new AppMenuCoordinator();
-        documentSessionController = new DocumentSessionController(this, themeRepository, markdownRenderer);
+        documentSessionController = new ViewModelProvider(this).get(DocumentSessionController.class);
+        documentSessionController.attach(documentCallback);
     }
 
     private void setupToolbar() {
@@ -282,7 +276,7 @@ public class MainActivity extends AppCompatActivity {
         safManager = new SafManager(this, new SafManager.SafCallback() {
             @Override
             public void onFileSelected(Uri uri, Intent resultIntent) {
-                documentSessionController.handleSelectedUri(uri, resultIntent, documentCallback);
+                documentSessionController.handleSelectedUri(uri, resultIntent);
             }
 
             @Override
@@ -291,17 +285,24 @@ public class MainActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onSaveAsSelected(Uri uri, String pendingContent) {
-                documentSessionController.saveAs(uri, pendingContent, documentCallback);
+            public void onSaveAsSelected(Uri uri) {
+                documentSessionController.selectSaveAs(uri);
+                syncBusyState();
             }
 
             @Override
             public void onSaveAsCancelled() {
+                documentSessionController.cancelSaveAs();
+                syncBusyState();
                 showToast(getString(R.string.toast_save_as_cancelled));
             }
 
             @Override
             public void onLaunchError(Exception e, boolean isSaveAs) {
+                if (isSaveAs) {
+                    documentSessionController.cancelSaveAs();
+                    syncBusyState();
+                }
                 int msgRes = isSaveAs ? R.string.toast_open_save_dialog_failed : R.string.toast_open_picker_failed;
                 showToast(getString(msgRes, getErrorMessage(e)));
             }
@@ -327,13 +328,18 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
         DocumentState state = currentState();
+        for (int i = 0; i < menu.size(); i++) menu.getItem(i).setEnabled(true);
         menuCoordinator.onPrepareOptionsMenu(menu, editorController.isEditMode(), state.isSaving(), state.hasUri(), webView.getVisibility() == View.VISIBLE);
+        if (documentSessionController.busy()) {
+            for (int i = 0; i < menu.size(); i++) menu.getItem(i).setEnabled(false);
+        }
         themeApplier.tintMenuIcons(this, menu, toolbar);
         return super.onPrepareOptionsMenu(menu);
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
+        if (documentSessionController.busy()) return true;
         boolean handled = menuCoordinator.handleMenuItem(item, new AppMenuCoordinator.MenuCallback() {
             @Override public void onOpen() { handleOpenFile(); }
             @Override public void onToc() { showTocBottomSheet(); }
@@ -369,7 +375,7 @@ public class MainActivity extends AppCompatActivity {
         settingsController.showSettingsDialog(new SettingsController.SettingsCallback() {
             @Override
             public void onThemeAppliedWithoutRecreate() {
-                documentSessionController.renderCurrentMarkdown(documentCallback);
+                documentSessionController.renderCurrentMarkdown();
             }
 
             @Override
@@ -388,9 +394,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void enterEditMode() {
         DocumentState state = currentState();
-        if (!state.hasUri()) return;
+        if (!state.hasUri() || documentSessionController.busy()) return;
 
         webViewManager.evaluateReadingPosition(value -> {
+            if (isDestroyed() || state != currentState() || documentSessionController.busy() || editorController.isEditMode()) return;
             scrollPosition = parseReadingPosition(value);
             editorController.enterEditMode(
                     state.getMarkdown(),
@@ -435,7 +442,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void handleCancelEdit() {
+        if (documentSessionController.busy()) return;
         editorController.handleCancelEdit(() -> {
+            documentSessionController.discardDraft();
             updateToolbarNavigation();
             updateDocumentBadges();
             invalidateOptionsMenu();
@@ -450,16 +459,19 @@ public class MainActivity extends AppCompatActivity {
 
     private void handleSaveEdit() {
         DocumentState state = currentState();
-        if (state.isSaving() || !state.hasUri()) return;
+        if (!editorController.isEditMode() || documentSessionController.busy() || !state.hasUri()) return;
 
         scrollPosition = ScrollPosition.of(editorController.getClosestAnchor(state.getTocItems()), editorController.getScrollRatio());
-        documentSessionController.saveEdit(editorController.getEditedText(), documentCallback);
+        documentSessionController.saveEdit(editorController.getEditedText());
     }
 
     private void launchSaveAs(String content) {
         DocumentState state = currentState();
         scrollPosition = ScrollPosition.of(editorController.getClosestAnchor(state.getTocItems()), editorController.getScrollRatio());
-        safManager.launchSaveAsDialog(state.getFileName(), content);
+        if (documentSessionController.beginSaveAs(content)) {
+            syncBusyState();
+            safManager.launchSaveAsDialog(state.getFileName());
+        }
     }
 
     private void handleShareFile() {
@@ -490,7 +502,7 @@ public class MainActivity extends AppCompatActivity {
     private void showDocument(DocumentState state, String htmlContent) {
         updateToolbarNavigation();
         updateDocumentBadges();
-        invalidateOptionsMenu();
+        syncBusyState();
         webView.setVisibility(View.VISIBLE);
         layoutEmptyState.setVisibility(View.GONE);
         layoutEditMode.setVisibility(View.GONE);
@@ -547,141 +559,51 @@ public class MainActivity extends AppCompatActivity {
         scrollPosition = ScrollPosition.empty();
     }
 
-    private void restoreInstanceState(Bundle savedInstanceState) {
-        boolean isEdit = savedInstanceState.getBoolean("is_edit_mode", false);
-        editorController.setEditMode(isEdit);
+    private void syncBusyState() {
+        boolean busy = documentSessionController.busy();
+        etMarkdownSource.setEnabled(!busy);
+        btnOpenFileEmpty.setEnabled(!busy);
+        invalidateOptionsMenu();
+    }
 
-        String originalEditMarkdown = isEdit ? readStateCache(CACHE_ORIGINAL_EDIT_MARKDOWN) : null;
-        String fileName = savedInstanceState.getString("current_file_name", getString(R.string.no_file_open));
-        String cachedMarkdown = readStateCache(CACHE_CURRENT_MARKDOWN);
-        boolean canWrite = savedInstanceState.getBoolean("current_can_write", true);
-        String uriStr = savedInstanceState.getString("current_uri");
-        Uri restoredUri = uriStr != null ? Uri.parse(uriStr) : null;
-        scrollPosition = ScrollPosition.of(
-                savedInstanceState.getString("last_anchor_id", ""),
-                savedInstanceState.getDouble("last_scroll_ratio", 0.0)
-        );
-
-        boolean isDark = themeRepository.isDarkTheme(this);
-        updateSystemBars(isDark);
-
-        if (restoredUri != null && cachedMarkdown != null) {
-            List<TocItem> tocItems = TocExtractor.extract(cachedMarkdown);
-            DocumentState restoredState = DocumentState.opened(restoredUri, fileName, cachedMarkdown, tocItems, canWrite);
-            documentSessionController.setDocumentState(restoredState);
-            String html = documentSessionController.renderRestoredMarkdown(isDark);
-            showDocument(restoredState, html);
-        } else if (restoredUri != null) {
-            // Cache was evicted by the system; reload the document from its URI.
-            documentSessionController.loadUri(restoredUri, documentCallback);
-            return;
-        } else {
-            documentSessionController.clearState(false);
+    private void restoreInstanceState(Bundle saved) {
+        scrollPosition = ScrollPosition.of(saved.getString("last_anchor_id", ""),
+                saved.getDouble("last_scroll_ratio", 0.0));
+        if (currentState().hasUri()) {
+            showDocument(currentState(), documentSessionController.getHtml());
+            restoreEditor();
         }
+        documentSessionController.restore(saved);
+        syncBusyState();
+        if (currentState().isSaving()) tvFileName.setText(R.string.saving);
+    }
 
-        if (isEdit) {
-            String editedText = readStateCache(CACHE_EDITED_MARKDOWN);
-            if (editedText == null) {
-                editedText = currentState().getMarkdown();
+    private void restoreEditor() {
+        String text = documentSessionController.getDraft();
+        DocumentState state = currentState();
+        if (text == null || !state.hasUri()) return;
+        editorController.enterEditMode(state.getMarkdown(), state.getTocItems(),
+                scrollPosition.getAnchorId(), scrollPosition.getRatio());
+        etMarkdownSource.setText(text);
+        int cursor = Math.max(0, Math.min(documentSessionController.getSelection(), text.length()));
+        etMarkdownSource.post(() -> {
+            if (editorController.isEditMode() && state == currentState()) {
+                etMarkdownSource.setSelection(Math.min(cursor, etMarkdownSource.length()));
             }
-            int editSelection = savedInstanceState.getInt("edit_selection", -1);
-            DocumentState state = currentState();
-            editorController.enterEditMode(state.getMarkdown(), state.getTocItems(), scrollPosition.getAnchorId(), scrollPosition.getRatio());
-            if (originalEditMarkdown != null) {
-                editorController.setOriginalEditMarkdown(originalEditMarkdown);
-            }
-            etMarkdownSource.setText(editedText);
-            if (editSelection >= 0) {
-                int safeSel = Math.min(editSelection, editedText.length());
-                etMarkdownSource.post(() -> {
-                    if (etMarkdownSource.length() >= safeSel) {
-                        etMarkdownSource.setSelection(safeSel);
-                    }
-                });
-            }
-            updateToolbarNavigation();
-            updateDocumentBadges();
-            invalidateOptionsMenu();
-        } else {
-            updateToolbarNavigation();
-        }
+        });
+        updateToolbarNavigation();
+        updateDocumentBadges();
+        syncBusyState();
     }
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        DocumentState state = currentState();
-        boolean isEdit = editorController.isEditMode();
-        outState.putBoolean("is_edit_mode", isEdit);
         outState.putString("last_anchor_id", scrollPosition.getAnchorId());
         outState.putDouble("last_scroll_ratio", scrollPosition.getRatio());
-        outState.putBoolean("current_can_write", state.canWrite());
-
-        if (isEdit && etMarkdownSource.getText() != null) {
-            writeStateCache(CACHE_ORIGINAL_EDIT_MARKDOWN, editorController.getOriginalEditMarkdown());
-            writeStateCache(CACHE_EDITED_MARKDOWN, etMarkdownSource.getText().toString());
-            outState.putInt("edit_selection", Math.max(0, etMarkdownSource.getSelectionStart()));
-        } else {
-            deleteStateCache(CACHE_ORIGINAL_EDIT_MARKDOWN);
-            deleteStateCache(CACHE_EDITED_MARKDOWN);
-        }
-        if (state.hasUri()) {
-            outState.putString("current_uri", state.getUri().toString());
-            outState.putString("current_file_name", state.getFileName());
-            writeStateCache(CACHE_CURRENT_MARKDOWN, state.getMarkdown());
-        } else {
-            deleteStateCache(CACHE_CURRENT_MARKDOWN);
-        }
-    }
-
-    private File getStateCacheDir() {
-        File dir = new File(getCacheDir(), STATE_CACHE_DIR);
-        if (!dir.exists() && !dir.mkdirs()) {
-            Log.w(TAG, "Failed to create state cache directory");
-        }
-        return dir;
-    }
-
-    private void writeStateCache(String fileName, String content) {
-        String safe = content != null ? content : "";
-        File file = new File(getStateCacheDir(), fileName);
-        try (FileOutputStream fos = new FileOutputStream(file)) {
-            fos.write(safe.getBytes(StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            Log.w(TAG, "Failed to write state cache: " + fileName, e);
-        }
-    }
-
-    private String readStateCache(String fileName) {
-        File file = new File(getStateCacheDir(), fileName);
-        if (!file.exists()) {
-            return null;
-        }
-        try (FileInputStream fis = new FileInputStream(file);
-             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = fis.read(buffer)) != -1) {
-                baos.write(buffer, 0, read);
-            }
-            return baos.toString(StandardCharsets.UTF_8.name());
-        } catch (IOException e) {
-            Log.w(TAG, "Failed to read state cache: " + fileName, e);
-            return null;
-        }
-    }
-
-    private void deleteStateCache(String fileName) {
-        File file = new File(getStateCacheDir(), fileName);
-        if (file.exists() && !file.delete()) {
-            Log.w(TAG, "Failed to delete state cache: " + fileName);
-        }
-    }
-
-    private void clearStateCache() {
-        deleteStateCache(CACHE_CURRENT_MARKDOWN);
-        deleteStateCache(CACHE_ORIGINAL_EDIT_MARKDOWN);
-        deleteStateCache(CACHE_EDITED_MARKDOWN);
+        documentSessionController.checkpoint(outState,
+                editorController.isEditMode() ? editorController.getEditedText() : null,
+                etMarkdownSource.getSelectionStart());
     }
 
     private void resetToEmptyState() {
@@ -690,8 +612,8 @@ public class MainActivity extends AppCompatActivity {
         layoutEditMode.setVisibility(View.GONE);
         tvFileName.setText(getString(R.string.no_file_open));
         documentSessionController.clearState(true);
+        syncBusyState();
         editorController.exitEditMode(false);
-        clearStateCache();
         scrollPosition = ScrollPosition.empty();
         updateToolbarNavigation();
         updateDocumentBadges();
@@ -738,6 +660,10 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (documentSessionController.busy()) {
+            showToast(getString(R.string.document_busy));
+            return;
+        }
         setIntent(intent);
         handleIntent(intent);
     }
@@ -758,22 +684,20 @@ public class MainActivity extends AppCompatActivity {
                                 updateToolbarNavigation();
                                 updateDocumentBadges();
                                 invalidateOptionsMenu();
-                                documentSessionController.loadExternalUri(uri, intent, documentCallback);
+                                documentSessionController.loadExternalUri(uri, intent);
                             })
                             .setNegativeButton(getString(R.string.dialog_no), null)
                             .show();
                     return;
                 }
             }
-            documentSessionController.loadExternalUri(uri, intent, documentCallback);
+            documentSessionController.loadExternalUri(uri, intent);
         }
     }
 
     @Override
     protected void onDestroy() {
+        documentSessionController.detach(documentCallback);
         super.onDestroy();
-        if (documentSessionController != null) {
-            documentSessionController.shutdown();
-        }
     }
 }

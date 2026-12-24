@@ -3,7 +3,6 @@ package com.core.jellymarkdown.manager;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
-import android.util.Log;
 
 import androidx.activity.ComponentActivity;
 import androidx.activity.result.ActivityResultLauncher;
@@ -11,22 +10,14 @@ import androidx.activity.result.contract.ActivityResultContracts;
 
 import com.core.jellymarkdown.R;
 
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 public class SafManager {
-    private static final String TAG = "SafManager";
-    private static final String PENDING_SAVE_AS_FILE = "pending_save_as.md";
 
     public interface SafCallback {
         void onFileSelected(Uri uri, Intent resultIntent);
         void onFileSelectionCancelled();
-        void onSaveAsSelected(Uri uri, String pendingContent);
+        void onSaveAsSelected(Uri uri);
         void onSaveAsCancelled();
         void onLaunchError(Exception e, boolean isSaveAs);
     }
@@ -35,7 +26,6 @@ public class SafManager {
     private final SafCallback callback;
     private final ActivityResultLauncher<Intent> openDocumentLauncher;
     private final ActivityResultLauncher<Intent> saveAsLauncher;
-    private String pendingSaveAsContent = "";
 
     public SafManager(ComponentActivity activity, SafCallback callback) {
         this.activity = activity;
@@ -64,14 +54,11 @@ public class SafManager {
                 if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
                     Uri newUri = result.getData().getData();
                     if (newUri != null) {
-                        String content = consumePendingSaveAsContent();
-                        callback.onSaveAsSelected(newUri, content);
+                        callback.onSaveAsSelected(newUri);
                     } else {
-                        clearPendingSaveAsContent();
                         callback.onSaveAsCancelled();
                     }
                 } else {
-                    clearPendingSaveAsContent();
                     callback.onSaveAsCancelled();
                 }
             }
@@ -99,8 +86,7 @@ public class SafManager {
         }
     }
 
-    public void launchSaveAsDialog(String defaultName, String content) {
-        savePendingSaveAsContent(content != null ? content : "");
+    public void launchSaveAsDialog(String defaultName) {
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType(activity.getString(R.string.mime_text_markdown));
@@ -123,50 +109,9 @@ public class SafManager {
                 intent.setType(activity.getString(R.string.mime_text_plain));
                 saveAsLauncher.launch(intent);
             } catch (Exception ex) {
-                clearPendingSaveAsContent();
                 callback.onLaunchError(ex, true);
             }
         }
     }
 
-    private File getPendingSaveAsFile() {
-        return new File(activity.getCacheDir(), PENDING_SAVE_AS_FILE);
-    }
-
-    private void savePendingSaveAsContent(String content) {
-        pendingSaveAsContent = content;
-        try (FileOutputStream fos = new FileOutputStream(getPendingSaveAsFile())) {
-            fos.write(content.getBytes(StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            Log.w(TAG, "Failed to persist pending Save As content", e);
-        }
-    }
-
-    private String consumePendingSaveAsContent() {
-        String content = pendingSaveAsContent;
-        File file = getPendingSaveAsFile();
-        if (content.isEmpty() && file.exists()) {
-            try (FileInputStream fis = new FileInputStream(file);
-                 ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = fis.read(buffer)) != -1) {
-                    baos.write(buffer, 0, read);
-                }
-                content = baos.toString(StandardCharsets.UTF_8.name());
-            } catch (IOException e) {
-                Log.w(TAG, "Failed to restore pending Save As content", e);
-            }
-        }
-        clearPendingSaveAsContent();
-        return content;
-    }
-
-    private void clearPendingSaveAsContent() {
-        pendingSaveAsContent = "";
-        File file = getPendingSaveAsFile();
-        if (file.exists() && !file.delete()) {
-            Log.w(TAG, "Failed to delete pending Save As cache file");
-        }
-    }
 }
