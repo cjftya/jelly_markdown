@@ -1,4 +1,4 @@
-# JellyMarkDown (v1.0)
+# JellyMarkDown (v1.0.1)
 
 <p align="left">
   <img src="app/src/main/res/mipmap-xxxhdpi/icon.png" width="96" height="96" alt="JellyMarkDown Icon" />
@@ -7,9 +7,20 @@
 Android에서 Markdown 문서를 읽고 편집하는 앱이에요. AI가 생성한 긴 문서나 메모를 열고, 목차로 원하는 구간을 찾아 내용을 수정할 수 있어요.
 
 ### 📥 릴리즈 APK 바로 다운로드
-- **[📦 jelly_markdown_v1.0_release.apk 다운로드](https://github.com/cjftya/jelly_markdown/raw/main/releases/jelly_markdown_v1.0_release.apk)** ([저장소 내 파일 보기](releases/jelly_markdown_v1.0_release.apk))
+- **[📦 jelly_markdown_v1.0.1_release.apk 다운로드](https://github.com/cjftya/jelly_markdown/raw/main/releases/jelly_markdown_v1.0.1_release.apk)** ([저장소 내 파일 보기](releases/jelly_markdown_v1.0.1_release.apk))
 
 ---
+
+## v1.0.1 변경 사항
+
+- 저장 중 추가 입력과 문서 전환을 차단해 데이터 유실을 줄였어요.
+- 화면 회전과 폴더블 화면 전환에서도 문서와 저장 작업을 유지해요.
+- 편집 초안 복구 실패 시 다른 이름으로 저장 작업을 중단해요.
+- 원문 줄바꿈 보존, 목차 위치 정확도, URL 처리와 테마를 개선했어요.
+- 대용량 편집 상태를 Bundle에 직접 넣지 않도록 변경했어요.
+- 전체 JVM 단위 테스트 30개를 통과했어요.
+
+> 이번 릴리즈는 새 서명키로 서명했어요. 기존 v1.0 설치본과 서명이 달라 업데이트 설치가 불가능하므로, 필요한 편집 내용을 저장한 후 기존 앱을 삭제하고 설치해 주세요.
 
 ## 주요 기능
 
@@ -94,14 +105,27 @@ bash ./gradlew :app:testDebugUnitTest
 .\gradlew.bat :app:testDebugUnitTest
 ```
 
+### 릴리즈 서명 설정
+
+릴리즈 APK를 서명하려면 프로젝트 루트의 비공개 `keystore.properties`에 다음 값을 설정해요.
+
+```properties
+storeFile=/private/path/to/JellyMarkdown-Release.p12
+storePassword=<keystore-password>
+keyAlias=jellymarkdown
+keyPassword=<key-password>
+```
+
+서명키와 비밀번호 파일은 안전한 비공개 위치에 보관하고, Git 저장소에는 커밋하지 않아요. 같은 서명키를 사용해야 향후 기존 설치본을 업데이트할 수 있어요.
+
 ### APK 다운로드 및 기기 설치
 
-- **GitHub에서 Release APK 바로 다운로드**: [jelly_markdown_v1.0_release.apk](https://github.com/cjftya/jelly_markdown/raw/main/releases/jelly_markdown_v1.0_release.apk)
-- **생성된 Release APK 경로**: `app/build/outputs/apk/release/app-release.apk` (또는 `releases/jelly_markdown_v1.0_release.apk`)
+- **GitHub에서 Release APK 바로 다운로드**: [jelly_markdown_v1.0.1_release.apk](https://github.com/cjftya/jelly_markdown/raw/main/releases/jelly_markdown_v1.0.1_release.apk)
+- **생성된 Release APK 경로**: `app/build/outputs/apk/release/app-release.apk` (또는 `releases/jelly_markdown_v1.0.1_release.apk`)
 - **생성된 Debug APK 경로**: `app/build/outputs/apk/debug/app-debug.apk`
 - **ADB 연결 기기에 직접 설치**:
   ```powershell
-  adb install -r releases\jelly_markdown_v1.0_release.apk
+  adb install -r releases\jelly_markdown_v1.0.1_release.apk
   ```
 - 또는 APK 파일을 Android 기기에서 다운로드한 뒤 파일 관리자에서 바로 실행하여 설치할 수 있어요.
 
@@ -112,7 +136,7 @@ bash ./gradlew :app:testDebugUnitTest
 | 경로 | 역할 |
 | --- | --- |
 | `MainActivity.java` | 화면 구성, 사용자 동작과 외부 파일 열기 처리 |
-| `document/` | 문서 세션, 비동기 작업 실행, 로드·저장·렌더링 유스케이스 |
+| `document/` | ViewModel 기반 문서 세션, 초안 복원, 비동기 작업 실행, 로드·저장·렌더링 유스케이스 |
 | `data/` | ContentResolver 기반 파일 입출력, URI 권한과 최근 문서 정보 관리 |
 | `manager/` | 파일 선택기, 편집 화면, 메뉴, 설정과 WebView 제어 |
 | `model/` | 문서 상태, 목차 항목과 스크롤 위치 |
@@ -121,4 +145,4 @@ bash ./gradlew :app:testDebugUnitTest
 | `util/` | Markdown 렌더링과 목차 추출 |
 | `ui/` | 목차 하단 시트, HSV 컬러 피커 다이얼로그 및 커스텀 뷰 |
 
-단위 테스트는 `app/src/test/`에 있으며, Markdown 렌더링·목차 추출·제목 앵커·테마 설정 및 색상 유틸리티 테스트를 포함해요. 기기 테스트 코드는 `app/src/androidTest/`에 있어요.
+단위 테스트는 `app/src/test/`에 있으며, Markdown 렌더링·목차 추출·제목 앵커·테마 설정 및 색상 유틸리티 테스트와 초안 복원·다른 이름으로 저장·비동기 작업 회귀 테스트를 포함해요. 기기 테스트 코드는 `app/src/androidTest/`에 있어요.
