@@ -56,7 +56,9 @@ public class MarkdownRendererTest {
         assertTrue("Expected task-list-item class in:\n" + html, html.contains("<li class=\"task-list-item\">"));
         assertTrue("Expected checkbox in:\n" + html, html.contains("type=\"checkbox\""));
         assertTrue("Expected del tag in:\n" + html, html.contains("<del>deprecated</del>"));
-        assertTrue("Expected autolink in:\n" + html, html.contains("<a href=\"https://example.com\">https://example.com</a>"));
+        assertTrue("Expected autolink in:\n" + html,
+                html.contains("href=\"https://example.com\">https://example.com</a>")
+                        && html.contains("rel=\"nofollow\""));
     }
 
     @Test
@@ -92,5 +94,29 @@ public class MarkdownRendererTest {
         assertTrue("Expected warning callout class in:\n" + html, html.contains("class=\"callout callout-warning\""));
         assertTrue("Expected inline warning body in:\n" + html, html.contains("Immediate warning."));
         assertFalse("Marker [!WARNING] should be removed:\n" + html, html.contains("[!WARNING]"));
+    }
+
+    @Test
+    public void sanitizesDangerousLinkSchemes() {
+        String markdown = "[bad](javascript:alert(1)) [data](data:text/html,hi) [ok](https://example.com)";
+
+        Parser parser = MarkdownRenderer.createParser();
+        String html = MarkdownRenderer.renderMarkdownToBodyHtml(parser, markdown);
+
+        assertFalse("javascript: URL should be sanitized:\n" + html, html.contains("javascript:"));
+        assertFalse("data: URL should be sanitized:\n" + html, html.contains("data:text/html"));
+        assertTrue("https: URL should remain intact:\n" + html, html.contains("href=\"https://example.com\""));
+    }
+
+    @Test
+    public void usesLocalizedCalloutTitlesWhenProvided() {
+        String markdown = "> [!NOTE]\n> Localized content.\n";
+        java.util.Map<String, String> titles = new java.util.HashMap<>();
+        titles.put("note", "ℹ️ 참고");
+
+        Parser parser = MarkdownRenderer.createParser();
+        String html = MarkdownRenderer.renderMarkdownToBodyHtml(parser, markdown, titles);
+
+        assertTrue("Expected localized callout title in:\n" + html, html.contains("data-callout-title=\"ℹ️ 참고\""));
     }
 }

@@ -51,8 +51,11 @@ public final class ThemeRepository {
     }
 
     public boolean isSystemDark(Context uiContext) {
-        Context target = uiContext != null ? uiContext : context;
-        int nightModeFlags = target.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        android.content.res.Resources systemResources = android.content.res.Resources.getSystem();
+        Configuration config = systemResources != null
+                ? systemResources.getConfiguration()
+                : (uiContext != null ? uiContext : context).getResources().getConfiguration();
+        int nightModeFlags = config.uiMode & Configuration.UI_MODE_NIGHT_MASK;
         return nightModeFlags == Configuration.UI_MODE_NIGHT_YES;
     }
 

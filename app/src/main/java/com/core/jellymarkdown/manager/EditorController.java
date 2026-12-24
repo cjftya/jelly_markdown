@@ -129,6 +129,7 @@ public class EditorController {
 
     public void exitEditMode(boolean showWebView) {
         isEditMode = false;
+        originalEditMarkdown = "";
         hideKeyboard();
         layoutEditMode.setVisibility(View.GONE);
         if (showWebView) {

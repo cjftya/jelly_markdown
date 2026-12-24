@@ -15,9 +15,11 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 public final class DocumentRepository {
     private static final String TAG = "DocumentRepository";
+    private static final int READ_BUFFER_SIZE = 8192;
 
     private final Context context;
 
@@ -37,31 +39,33 @@ public final class DocumentRepository {
 
             BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
             StringBuilder stringBuilder = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                stringBuilder.append(line).append("\n");
+            char[] buffer = new char[READ_BUFFER_SIZE];
+            int read;
+            while ((read = reader.read(buffer)) != -1) {
+                stringBuilder.append(buffer, 0, read);
             }
             return stringBuilder.toString();
         }
     }
 
     public void writeFileContent(Uri uri, String content) throws IOException {
+        String safeContent = content != null ? content : "";
         try (OutputStream os = getContentResolver().openOutputStream(uri, "wt")) {
             if (os == null) {
                 throw new IOException(context.getString(R.string.error_cannot_create_output_stream));
             }
-            os.write(content.getBytes(StandardCharsets.UTF_8));
+            os.write(safeContent.getBytes(StandardCharsets.UTF_8));
             os.flush();
         }
 
         String readBack = readFileContent(uri);
-        String contentNorm = content;
-        if (!contentNorm.endsWith("\n") && !contentNorm.isEmpty()) {
-            contentNorm += "\n";
-        }
-        if (!contentNorm.equals(readBack)) {
+        if (!normalizeLineEndings(safeContent).equals(normalizeLineEndings(readBack))) {
             throw new IOException(context.getString(R.string.error_save_verification_failed));
         }
+    }
+
+    private static String normalizeLineEndings(String text) {
+        return text.replace("\r\n", "\n").replace('\r', '\n');
     }
 
     public String getFileName(Uri uri) {
@@ -92,7 +96,7 @@ public final class DocumentRepository {
 
     public boolean isSupportedFile(Uri uri, String fileName) {
         if (fileName != null) {
-            String lower = fileName.toLowerCase();
+            String lower = fileName.toLowerCase(Locale.ROOT);
             if (lower.endsWith(".md") || lower.endsWith(".markdown")) {
                 return true;
             }

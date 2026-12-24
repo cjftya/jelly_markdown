@@ -108,4 +108,11 @@
     <string name="error_cannot_open_file_stream">Cannot open file stream.</string>
     <string name="error_cannot_create_output_stream">Cannot create output stream.</string>
     <string name="error_save_verification_failed">Save verification failed: content mismatch.</string>
+
+    <!-- Callout Titles -->
+    <string name="callout_note">ℹ️ Note</string>
+    <string name="callout_tip">💡 Tip</string>
+    <string name="callout_important">❗ Important</string>
+    <string name="callout_warning">⚠️ Warning</string>
+    <string name="callout_caution">🛑 Caution</string>
 </resources>

@@ -101,4 +101,11 @@
     <string name="error_cannot_open_file_stream">파일 스트림을 열 수 없습니다.</string>
     <string name="error_cannot_create_output_stream">출력 스트림을 생성할 수 없습니다.</string>
     <string name="error_save_verification_failed">저장 검증 실패: 저장된 내용이 일치하지 않습니다.</string>
+
+    <!-- Callout Titles -->
+    <string name="callout_note">ℹ️ 참고</string>
+    <string name="callout_tip">💡 팁</string>
+    <string name="callout_important">❗ 중요</string>
+    <string name="callout_warning">⚠️ 주의</string>
+    <string name="callout_caution">🛑 경고</string>
 </resources>

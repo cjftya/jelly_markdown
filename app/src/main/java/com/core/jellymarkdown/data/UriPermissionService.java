@@ -25,8 +25,12 @@ public final class UriPermissionService {
         if (uri == null) return false;
 
         if ("file".equals(uri.getScheme())) {
+            String path = uri.getPath();
+            if (path == null || path.isEmpty()) {
+                return false;
+            }
             try {
-                java.io.File file = new java.io.File(uri.getPath());
+                java.io.File file = new java.io.File(path);
                 return file.exists() && file.canWrite();
             } catch (Exception e) {
                 return false;
@@ -50,14 +54,11 @@ public final class UriPermissionService {
 
             try {
                 int permission = context.checkCallingOrSelfUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                if (permission != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                    return false;
-                }
+                return permission == android.content.pm.PackageManager.PERMISSION_GRANTED;
             } catch (Exception e) {
-                // Ignore and keep behavior consistent with the previous fallback.
+                Log.w(TAG, "Failed to verify URI write permission", e);
+                return false;
             }
-
-            return true;
         }
 
         return false;

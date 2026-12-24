@@ -18,25 +18,53 @@ import com.core.jellymarkdown.model.TocItem;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.color.MaterialColors;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 public class TocBottomSheet extends BottomSheetDialogFragment {
 
+    private static final String ARG_LEVELS = "arg_levels";
+    private static final String ARG_TITLES = "arg_titles";
+    private static final String ARG_ANCHORS = "arg_anchors";
+    private static final String ARG_OFFSETS = "arg_offsets";
+
     public interface TocSelectionListener {
         void onTocItemSelected(String anchorId);
     }
 
-    private final List<TocItem> tocItems;
-    private final TocSelectionListener listener;
+    private List<TocItem> tocItems = Collections.emptyList();
+    private TocSelectionListener listener;
 
     public TocBottomSheet() {
-        this.tocItems = Collections.emptyList();
-        this.listener = null;
     }
 
-    public TocBottomSheet(List<TocItem> tocItems, TocSelectionListener listener) {
-        this.tocItems = tocItems != null ? tocItems : Collections.emptyList();
+    public static TocBottomSheet newInstance(List<TocItem> tocItems, TocSelectionListener listener) {
+        TocBottomSheet sheet = new TocBottomSheet();
+        Bundle args = new Bundle();
+        List<TocItem> safeItems = tocItems != null ? tocItems : Collections.emptyList();
+        int size = safeItems.size();
+        int[] levels = new int[size];
+        ArrayList<String> titles = new ArrayList<>(size);
+        ArrayList<String> anchors = new ArrayList<>(size);
+        int[] offsets = new int[size];
+        for (int i = 0; i < size; i++) {
+            TocItem item = safeItems.get(i);
+            levels[i] = item.getLevel();
+            titles.add(item.getTitle());
+            anchors.add(item.getAnchorId());
+            offsets[i] = item.getSourceStartOffset();
+        }
+        args.putIntArray(ARG_LEVELS, levels);
+        args.putStringArrayList(ARG_TITLES, titles);
+        args.putStringArrayList(ARG_ANCHORS, anchors);
+        args.putIntArray(ARG_OFFSETS, offsets);
+        sheet.setArguments(args);
+        sheet.listener = listener;
+        return sheet;
+    }
+
+    public void setTocSelectionListener(TocSelectionListener listener) {
         this.listener = listener;
     }
 
@@ -54,6 +82,8 @@ public class TocBottomSheet extends BottomSheetDialogFragment {
             dismissAllowingStateLoss();
             return;
         }
+
+        tocItems = restoreTocItemsFromArgs();
 
         RecyclerView rvToc = view.findViewById(R.id.rv_toc);
         TextView tvTocEmpty = view.findViewById(R.id.tv_toc_empty);
@@ -73,6 +103,26 @@ public class TocBottomSheet extends BottomSheetDialogFragment {
         }
     }
 
+    private List<TocItem> restoreTocItemsFromArgs() {
+        Bundle args = getArguments();
+        if (args == null) {
+            return Collections.emptyList();
+        }
+        int[] levels = args.getIntArray(ARG_LEVELS);
+        ArrayList<String> titles = args.getStringArrayList(ARG_TITLES);
+        ArrayList<String> anchors = args.getStringArrayList(ARG_ANCHORS);
+        int[] offsets = args.getIntArray(ARG_OFFSETS);
+        if (levels == null || titles == null || anchors == null || offsets == null) {
+            return Collections.emptyList();
+        }
+        int count = Math.min(Math.min(levels.length, offsets.length), Math.min(titles.size(), anchors.size()));
+        List<TocItem> restored = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            restored.add(new TocItem(levels[i], titles.get(i), anchors.get(i), offsets[i]));
+        }
+        return restored;
+    }
+
     private class TocAdapter extends RecyclerView.Adapter<TocViewHolder> {
 
         @NonNull
@@ -90,11 +140,11 @@ public class TocBottomSheet extends BottomSheetDialogFragment {
             holder.tvLevel.setText(getString(R.string.toc_level_label, level));
 
             float density = getResources().getDisplayMetrics().density;
-            int indentLeft = (int) ((level - 1) * 16 * density) + (int) (20 * density);
-            holder.itemView.setPadding(
-                    indentLeft,
+            int indentStart = (int) ((level - 1) * 16 * density) + (int) (20 * density);
+            holder.itemView.setPaddingRelative(
+                    indentStart,
                     holder.itemView.getPaddingTop(),
-                    holder.itemView.getPaddingRight(),
+                    holder.itemView.getPaddingEnd(),
                     holder.itemView.getPaddingBottom()
             );
 

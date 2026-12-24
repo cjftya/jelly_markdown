@@ -6,6 +6,7 @@ import android.os.Looper;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public final class DocumentTaskRunner {
     private final LoadDocumentUseCase loadDocumentUseCase;
@@ -13,8 +14,9 @@ public final class DocumentTaskRunner {
     private final RenderDocumentUseCase renderDocumentUseCase;
     private final ExecutorService executorService = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final AtomicInteger currentGenerationId = new AtomicInteger(0);
 
-    private int currentGenerationId = 0;
+    private volatile boolean isShutdown = false;
 
     public DocumentTaskRunner(
             LoadDocumentUseCase loadDocumentUseCase,
@@ -27,26 +29,34 @@ public final class DocumentTaskRunner {
     }
 
     private int nextGenerationId() {
-        return ++currentGenerationId;
+        return currentGenerationId.incrementAndGet();
+    }
+
+    private boolean isActiveGeneration(int targetGenerationId) {
+        return !isShutdown && targetGenerationId == currentGenerationId.get();
     }
 
     public void shutdown() {
-        executorService.shutdown();
+        isShutdown = true;
+        currentGenerationId.incrementAndGet();
+        mainHandler.removeCallbacksAndMessages(null);
+        executorService.shutdownNow();
     }
 
     public void loadDocument(Uri uri, boolean isDark, String bg, String textColor, LoadCallback callback) {
+        if (isShutdown) return;
         final int targetGenerationId = nextGenerationId();
 
         executorService.execute(() -> {
             try {
                 LoadedDocument result = loadDocumentUseCase.execute(uri, isDark, bg, textColor);
                 mainHandler.post(() -> {
-                    if (targetGenerationId != currentGenerationId) return;
+                    if (!isActiveGeneration(targetGenerationId)) return;
                     callback.onSuccess(result);
                 });
             } catch (Exception e) {
                 mainHandler.post(() -> {
-                    if (targetGenerationId != currentGenerationId) return;
+                    if (!isActiveGeneration(targetGenerationId)) return;
                     callback.onFailure(e);
                 });
             }
@@ -54,18 +64,19 @@ public final class DocumentTaskRunner {
     }
 
     public void saveDocument(Uri uri, String content, boolean isDark, String bg, String textColor, SaveCallback callback) {
+        if (isShutdown) return;
         final int targetGenerationId = nextGenerationId();
 
         executorService.execute(() -> {
             try {
                 SavedDocument result = saveDocumentUseCase.execute(uri, content, isDark, bg, textColor);
                 mainHandler.post(() -> {
-                    if (targetGenerationId != currentGenerationId) return;
+                    if (!isActiveGeneration(targetGenerationId)) return;
                     callback.onSuccess(result);
                 });
             } catch (Exception e) {
                 mainHandler.post(() -> {
-                    if (targetGenerationId != currentGenerationId) return;
+                    if (!isActiveGeneration(targetGenerationId)) return;
                     callback.onFailure(e);
                 });
             }
@@ -73,12 +84,13 @@ public final class DocumentTaskRunner {
     }
 
     public void renderMarkdown(String content, boolean isDark, String bg, String textColor, RenderCallback callback) {
+        if (isShutdown) return;
         final int targetGenerationId = nextGenerationId();
 
         executorService.execute(() -> {
             String html = renderDocumentUseCase.execute(content, isDark, bg, textColor);
             mainHandler.post(() -> {
-                if (targetGenerationId != currentGenerationId) return;
+                if (!isActiveGeneration(targetGenerationId)) return;
                 callback.onSuccess(html);
             });
         });

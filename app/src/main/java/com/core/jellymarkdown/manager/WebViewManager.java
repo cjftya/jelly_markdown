@@ -7,6 +7,10 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONObject;
+
+import java.util.Locale;
+
 public class WebViewManager {
     private final WebView webView;
 
@@ -38,13 +42,17 @@ public class WebViewManager {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
                 if (url != null) {
-                    String scheme = url.getScheme();
+                    String scheme = url.getScheme() != null ? url.getScheme().toLowerCase(Locale.ROOT) : "";
                     if ("http".equals(scheme) || "https".equals(scheme) || "mailto".equals(scheme) || "tel".equals(scheme)) {
                         callback.onExternalUrlClick(url);
                         return true;
                     }
+                    // Allow in-page anchor navigation on the local rendered document only.
+                    if ("about".equals(scheme) && "blank".equals(url.getSchemeSpecificPart()) && url.getFragment() != null) {
+                        return false;
+                    }
                 }
-                return false;
+                return true;
             }
 
             @Override
@@ -53,6 +61,16 @@ public class WebViewManager {
                 callback.onPageFinished();
             }
         });
+    }
+
+    public void scrollToAnchor(String anchorId) {
+        if (anchorId == null || anchorId.isEmpty()) return;
+        String quotedId = JSONObject.quote(anchorId);
+        String js = "(function() {\n" +
+                "    var el = document.getElementById(" + quotedId + ");\n" +
+                "    if (el) { el.scrollIntoView(); }\n" +
+                "})()";
+        webView.evaluateJavascript(js, null);
     }
 
     public void evaluateReadingPosition(android.webkit.ValueCallback<String> callback) {
@@ -92,27 +110,29 @@ public class WebViewManager {
     }
 
     public void restoreScrollPosition(String lastAnchorId, double lastScrollRatio) {
+        double safeRatio = Double.isFinite(lastScrollRatio) ? Math.max(0.0, Math.min(1.0, lastScrollRatio)) : 0.0;
         if (lastAnchorId != null && !lastAnchorId.isEmpty()) {
+            String quotedId = JSONObject.quote(lastAnchorId);
             String js = "(function() {\n" +
-                "    var el = document.getElementById('" + lastAnchorId + "');\n" +
+                "    var el = document.getElementById(" + quotedId + ");\n" +
                 "    if (el) {\n" +
                 "        el.scrollIntoView();\n" +
                 "        return 'anchor';\n" +
                 "    } else {\n" +
                 "        var maxScroll = (document.documentElement.scrollHeight || document.body.scrollHeight) - window.innerHeight;\n" +
                 "        if (maxScroll > 0) {\n" +
-                "            window.scrollTo(0, maxScroll * " + lastScrollRatio + ");\n" +
+                "            window.scrollTo(0, maxScroll * " + safeRatio + ");\n" +
                 "            return 'ratio';\n" +
                 "        }\n" +
                 "    }\n" +
                 "    return 'none';\n" +
                 "})()";
             webView.evaluateJavascript(js, null);
-        } else if (lastScrollRatio > 0.0) {
+        } else if (safeRatio > 0.0) {
             String js = "(function() {\n" +
                 "    var maxScroll = (document.documentElement.scrollHeight || document.body.scrollHeight) - window.innerHeight;\n" +
                 "    if (maxScroll > 0) {\n" +
-                "        window.scrollTo(0, maxScroll * " + lastScrollRatio + ");\n" +
+                "        window.scrollTo(0, maxScroll * " + safeRatio + ");\n" +
                 "    }\n" +
                 "})()";
             webView.evaluateJavascript(js, null);

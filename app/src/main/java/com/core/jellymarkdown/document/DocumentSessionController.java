@@ -132,6 +132,9 @@ public final class DocumentSessionController {
     }
 
     public void loadUri(Uri uri, Callback callback) {
+        if (documentState.isSaving()) {
+            documentState = documentState.withSaving(false);
+        }
         callback.onLoadStarted();
         ThemeConfig themeConfig = themeRepository.getThemeConfig();
         boolean isDark = themeConfig.resolveIsDark(themeRepository.isSystemDark(uiContext));
@@ -183,6 +186,7 @@ public final class DocumentSessionController {
             // Keep behavior consistent with previous best-effort permission handling.
         }
 
+        documentState = documentState.withSaving(true);
         callback.onSaveAsStarted();
         String newFileName = documentRepository.getFileName(newUri);
         ThemeConfig themeConfig = themeRepository.getThemeConfig();
@@ -198,6 +202,7 @@ public final class DocumentSessionController {
 
             @Override
             public void onFailure(Exception e) {
+                documentState = documentState.withSaving(false);
                 callback.onSaveAsFailed(e);
             }
         });
@@ -208,6 +213,9 @@ public final class DocumentSessionController {
         boolean isDark = themeConfig.resolveIsDark(themeRepository.isSystemDark(uiContext));
         callback.onThemeApplyStarted(isDark);
 
+        if (documentState.isSaving()) {
+            return;
+        }
         if (documentState.hasUri() && documentState.hasMarkdown()) {
             documentTaskRunner.renderMarkdown(documentState.getMarkdown(), isDark, themeConfig.getActiveBg(isDark), themeConfig.getActiveText(isDark), html -> {
                 callback.onThemeRendered(documentState, html);

@@ -6,6 +6,7 @@ import org.commonmark.node.AbstractVisitor;
 import org.commonmark.node.Code;
 import org.commonmark.node.Heading;
 import org.commonmark.node.Node;
+import org.commonmark.node.SourceSpan;
 import org.commonmark.node.Text;
 import org.commonmark.parser.Parser;
 
@@ -20,24 +21,18 @@ public class TocExtractor {
             return items;
         }
 
-        Parser parser = MarkdownRenderer.createParser();
+        Parser parser = MarkdownRenderer.createParserWithSourceSpans();
         Node document = parser.parse(markdown);
+        int[] lineStartOffsets = computeLineStartOffsets(markdown);
 
         document.accept(new AbstractVisitor() {
             private int counter = 0;
-            private int lastSearchIndex = 0;
 
             @Override
             public void visit(Heading heading) {
                 String title = getHeadingText(heading);
                 String anchorId = HeadingAnchorPolicy.forIndex(counter);
-                
-                int sourceStartOffset = findHeadingOffset(markdown, title, lastSearchIndex);
-                if (sourceStartOffset != -1) {
-                    lastSearchIndex = sourceStartOffset + title.length();
-                } else {
-                    sourceStartOffset = 0;
-                }
+                int sourceStartOffset = resolveHeadingOffset(heading, lineStartOffsets, markdown.length());
 
                 items.add(new TocItem(heading.getLevel(), title, anchorId, sourceStartOffset));
                 counter++;
@@ -47,6 +42,41 @@ public class TocExtractor {
         });
 
         return items;
+    }
+
+    private static int[] computeLineStartOffsets(String text) {
+        List<Integer> starts = new ArrayList<>();
+        starts.add(0);
+        int len = text.length();
+        for (int i = 0; i < len; i++) {
+            char c = text.charAt(i);
+            if (c == '\r') {
+                if (i + 1 < len && text.charAt(i + 1) == '\n') {
+                    i++;
+                }
+                starts.add(i + 1);
+            } else if (c == '\n') {
+                starts.add(i + 1);
+            }
+        }
+        int[] result = new int[starts.size()];
+        for (int i = 0; i < starts.size(); i++) {
+            result[i] = starts.get(i);
+        }
+        return result;
+    }
+
+    private static int resolveHeadingOffset(Heading heading, int[] lineStartOffsets, int textLength) {
+        List<SourceSpan> spans = heading.getSourceSpans();
+        if (spans != null && !spans.isEmpty()) {
+            SourceSpan first = spans.get(0);
+            int lineIndex = first.getLineIndex();
+            if (lineIndex >= 0 && lineIndex < lineStartOffsets.length) {
+                int offset = lineStartOffsets[lineIndex] + first.getColumnIndex();
+                return Math.max(0, Math.min(offset, textLength));
+            }
+        }
+        return 0;
     }
 
     private static String getHeadingText(Node headingNode) {
@@ -65,45 +95,5 @@ public class TocExtractor {
                 collectText(child, sb);
             }
         }
-    }
-
-    private static int findHeadingOffset(String markdown, String title, int startFrom) {
-        if (startFrom >= markdown.length()) {
-            startFrom = 0;
-        }
-        
-        int idx = startFrom;
-        while (idx < markdown.length()) {
-            int lineStart = idx;
-            int nextNewline = markdown.indexOf('\n', lineStart);
-            String line;
-            if (nextNewline != -1) {
-                line = markdown.substring(lineStart, nextNewline);
-                idx = nextNewline + 1;
-            } else {
-                line = markdown.substring(lineStart);
-                idx = markdown.length();
-            }
-
-            String trimmed = line.trim();
-            if (trimmed.startsWith("#")) {
-                int level = 0;
-                while (level < trimmed.length() && trimmed.charAt(level) == '#') {
-                    level++;
-                }
-                if (level >= 1 && level <= 6 && level < trimmed.length() && trimmed.charAt(level) == ' ') {
-                    if (line.contains(title)) {
-                        return lineStart;
-                    }
-                }
-            }
-        }
-
-        // Fallback: simple case-insensitive text search
-        int simpleIdx = markdown.indexOf(title, startFrom);
-        if (simpleIdx == -1) {
-            simpleIdx = markdown.indexOf(title);
-        }
-        return simpleIdx != -1 ? simpleIdx : 0;
     }
 }

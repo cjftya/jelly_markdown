@@ -85,4 +85,23 @@ public class TocExtractorTest {
         assertEquals("First Section", items.get(0).getTitle());
         assertEquals("heading-0", items.get(0).getAnchorId());
     }
+
+    @Test
+    public void testAccurateSourceOffsetsWithCodeBlocksSetextAndFormatting() {
+        String markdown = "```python\r\n" +
+                "# not a heading\r\n" +
+                "```\r\n\r\n" +
+                "Setext Title\r\n" +
+                "============\r\n\r\n" +
+                "## **Bold** Title\r\n";
+
+        List<TocItem> items = TocExtractor.extract(markdown);
+        assertEquals(2, items.size());
+
+        assertEquals("Setext Title", items.get(0).getTitle());
+        assertEquals(markdown.indexOf("Setext Title"), items.get(0).getSourceStartOffset());
+
+        assertEquals("Bold Title", items.get(1).getTitle());
+        assertEquals(markdown.indexOf("## **Bold** Title"), items.get(1).getSourceStartOffset());
+    }
 }

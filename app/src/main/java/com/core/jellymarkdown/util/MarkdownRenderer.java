@@ -1,9 +1,11 @@
 package com.core.jellymarkdown.util;
 
 import android.content.Context;
+import android.graphics.Color;
 
 import com.core.jellymarkdown.R;
 import com.core.jellymarkdown.render.HeadingAnchorPolicy;
+import com.core.jellymarkdown.theme.ThemeColorUtils;
 
 import org.commonmark.Extension;
 import org.commonmark.ext.autolink.AutolinkExtension;
@@ -21,6 +23,7 @@ import org.commonmark.node.Node;
 import org.commonmark.node.Paragraph;
 import org.commonmark.node.SoftLineBreak;
 import org.commonmark.node.Text;
+import org.commonmark.parser.IncludeSourceSpans;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.AttributeProvider;
 import org.commonmark.renderer.html.AttributeProviderContext;
@@ -28,6 +31,7 @@ import org.commonmark.renderer.html.AttributeProviderFactory;
 import org.commonmark.renderer.html.HtmlRenderer;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -62,7 +66,18 @@ public class MarkdownRenderer {
                 .build();
     }
 
+    public static Parser createParserWithSourceSpans() {
+        return Parser.builder()
+                .extensions(EXTENSIONS)
+                .includeSourceSpans(IncludeSourceSpans.BLOCKS)
+                .build();
+    }
+
     public static String renderMarkdownToBodyHtml(Parser parser, String markdown) {
+        return renderMarkdownToBodyHtml(parser, markdown, null);
+    }
+
+    public static String renderMarkdownToBodyHtml(Parser parser, String markdown, Map<String, String> localizedCalloutTitles) {
         if (markdown == null) {
             markdown = "";
         }
@@ -72,6 +87,7 @@ public class MarkdownRenderer {
         HtmlRenderer renderer = HtmlRenderer.builder()
                 .extensions(EXTENSIONS)
                 .escapeHtml(true)
+                .sanitizeUrls(true)
                 .attributeProviderFactory(new AttributeProviderFactory() {
                     @Override
                     public AttributeProvider create(AttributeProviderContext context) {
@@ -87,10 +103,18 @@ public class MarkdownRenderer {
                                     String calloutType = calloutTypes.get(node);
                                     if (calloutType != null) {
                                         attributes.put("class", "callout callout-" + calloutType);
-                                        attributes.put("data-callout-title", formatCalloutTitle(calloutType));
+                                        attributes.put("data-callout-title", formatCalloutTitle(calloutType, localizedCalloutTitles));
                                     }
                                 } else if (node instanceof ListItem && hasTaskListMarker((ListItem) node)) {
                                     attributes.put("class", "task-list-item");
+                                } else if ("a".equals(tagName) && attributes.containsKey("href")) {
+                                    if (!isSafeUrl(attributes.get("href"))) {
+                                        attributes.remove("href");
+                                    }
+                                } else if ("img".equals(tagName) && attributes.containsKey("src")) {
+                                    if (!isSafeImageUrl(attributes.get("src"))) {
+                                        attributes.remove("src");
+                                    }
                                 }
                             }
                         };
@@ -100,6 +124,39 @@ public class MarkdownRenderer {
 
         String htmlContent = renderer.render(document);
         return wrapTablesInScrollContainers(htmlContent);
+    }
+
+    private static boolean isSafeUrl(String rawUrl) {
+        if (rawUrl == null) return false;
+        String url = rawUrl.trim();
+        if (url.isEmpty()) return false;
+        if (url.startsWith("#") || url.startsWith("/") || url.startsWith("./") || url.startsWith("../")) {
+            return true;
+        }
+        int colon = url.indexOf(':');
+        if (colon == -1) {
+            return true; // relative path without scheme
+        }
+        int slash = url.indexOf('/');
+        int question = url.indexOf('?');
+        int hash = url.indexOf('#');
+        if ((slash != -1 && slash < colon) || (question != -1 && question < colon) || (hash != -1 && hash < colon)) {
+            return true; // colon appears after path/query/fragment start
+        }
+        String scheme = url.substring(0, colon).toLowerCase(Locale.ROOT);
+        return "http".equals(scheme) || "https".equals(scheme) || "mailto".equals(scheme) || "tel".equals(scheme);
+    }
+
+    private static boolean isSafeImageUrl(String rawUrl) {
+        if (rawUrl == null) return false;
+        String url = rawUrl.trim();
+        if (url.isEmpty()) return false;
+        int colon = url.indexOf(':');
+        if (colon == -1) {
+            return true;
+        }
+        String scheme = url.substring(0, colon).toLowerCase(Locale.ROOT);
+        return "http".equals(scheme) || "https".equals(scheme);
     }
 
     private static Map<BlockQuote, String> extractCallouts(Node document) {
@@ -156,7 +213,13 @@ public class MarkdownRenderer {
         return false;
     }
 
-    private static String formatCalloutTitle(String type) {
+    private static String formatCalloutTitle(String type, Map<String, String> localizedTitles) {
+        if (localizedTitles != null) {
+            String localized = localizedTitles.get(type);
+            if (localized != null && !localized.isEmpty()) {
+                return localized;
+            }
+        }
         switch (type) {
             case "note":
                 return "\u2139\uFE0F Note";
@@ -173,6 +236,16 @@ public class MarkdownRenderer {
         }
     }
 
+    private Map<String, String> getLocalizedCalloutTitles() {
+        Map<String, String> titles = new HashMap<>();
+        titles.put("note", context.getString(R.string.callout_note));
+        titles.put("tip", context.getString(R.string.callout_tip));
+        titles.put("important", context.getString(R.string.callout_important));
+        titles.put("warning", context.getString(R.string.callout_warning));
+        titles.put("caution", context.getString(R.string.callout_caution));
+        return titles;
+    }
+
     static String wrapTablesInScrollContainers(String htmlContent) {
         if (htmlContent == null || !htmlContent.contains("<table")) {
             return htmlContent != null ? htmlContent : "";
@@ -183,23 +256,18 @@ public class MarkdownRenderer {
     }
 
     public String render(String markdown, boolean isDarkMode, String bgColor, String textColor) {
-        String htmlContent = renderMarkdownToBodyHtml(parser, markdown);
+        String htmlContent = renderMarkdownToBodyHtml(parser, markdown, getLocalizedCalloutTitles());
+
+        int fallbackBg = context.getColor(isDarkMode ? R.color.dark_app_bg : R.color.light_app_bg);
+        int fallbackText = context.getColor(isDarkMode ? R.color.dark_text_primary : R.color.light_text_primary);
+        int resolvedBg = ThemeColorUtils.isValidHex(bgColor) ? Color.parseColor(bgColor) : ThemeColorUtils.safeParseColor(bgColor, fallbackBg);
+        int resolvedText = ThemeColorUtils.isValidHex(textColor) ? Color.parseColor(textColor) : ThemeColorUtils.safeParseColor(textColor, fallbackText);
+
+        String safeBgHex = ThemeColorUtils.toHex(resolvedBg);
+        String safeTextHex = ThemeColorUtils.toHex(resolvedText);
 
         // Determine whether background is dark to perform contrast correction for sub-elements
-        boolean isBgDark = isDarkMode;
-        try {
-            int bgInt = android.graphics.Color.parseColor(bgColor);
-            double r = android.graphics.Color.red(bgInt) / 255.0;
-            double g = android.graphics.Color.green(bgInt) / 255.0;
-            double b = android.graphics.Color.blue(bgInt) / 255.0;
-            r = (r <= 0.03928) ? r / 12.92 : Math.pow((r + 0.055) / 1.055, 2.4);
-            g = (g <= 0.03928) ? g / 12.92 : Math.pow((g + 0.055) / 1.055, 2.4);
-            b = (b <= 0.03928) ? b / 12.92 : Math.pow((b + 0.055) / 1.055, 2.4);
-            double luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-            isBgDark = (luminance < 0.5);
-        } catch (Exception e) {
-            // Use the current theme mode when a custom background cannot be parsed.
-        }
+        boolean isBgDark = ThemeColorUtils.getLuminance(resolvedBg) < 0.5;
 
         // Apply contrast-corrected secondary/sub-element colors based on custom background lightness
         String textSecondary = colorHex(isBgDark ? R.color.dark_text_secondary : R.color.light_text_secondary);
@@ -225,8 +293,8 @@ public class MarkdownRenderer {
                 "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, user-scalable=yes\">\n" +
                 "    <style>\n" +
                 "        :root {\n" +
-                "            --page-background: " + bgColor + ";\n" +
-                "            --text-primary: " + textColor + ";\n" +
+                "            --page-background: " + safeBgHex + ";\n" +
+                "            --text-primary: " + safeTextHex + ";\n" +
                 "            --text-secondary: " + textSecondary + ";\n" +
                 "            --divider-color: " + dividerColor + ";\n" +
                 "            --link-color: " + linkColor + ";\n" +

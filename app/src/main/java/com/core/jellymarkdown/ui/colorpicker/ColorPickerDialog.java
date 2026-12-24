@@ -1,6 +1,8 @@
 package com.core.jellymarkdown.ui.colorpicker;
 
 import android.content.Context;
+import android.content.DialogInterface;
+import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
@@ -8,8 +10,11 @@ import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import androidx.appcompat.app.AlertDialog;
 
 import com.core.jellymarkdown.R;
 import com.core.jellymarkdown.theme.ThemeColorUtils;
@@ -67,6 +72,14 @@ public final class ColorPickerDialog {
         Color.colorToHSV(initialColor, hsv);
         final int[] currentColor = new int[]{initialColor};
         final boolean[] updatingText = new boolean[]{false};
+        final boolean[] hexValid = new boolean[]{true};
+        final Button[] positiveButtonHolder = new Button[1];
+
+        Runnable updatePositiveButton = () -> {
+            if (positiveButtonHolder[0] != null) {
+                positiveButtonHolder[0].setEnabled(hexValid[0]);
+            }
+        };
 
         Runnable refreshUi = () -> {
             int color = currentColor[0];
@@ -101,6 +114,8 @@ public final class ColorPickerDialog {
                     etHex.setSelection(etHex.getText().length());
                 }
                 tilHex.setError(null);
+                hexValid[0] = true;
+                updatePositiveButton.run();
                 updatingText[0] = false;
             }
         };
@@ -134,6 +149,7 @@ public final class ColorPickerDialog {
                 String input = s != null ? s.toString().trim().toUpperCase(Locale.US) : "";
                 if (ThemeColorUtils.isValidHex(input)) {
                     tilHex.setError(null);
+                    hexValid[0] = true;
                     int parsed = Color.parseColor(input);
                     currentColor[0] = parsed;
                     Color.colorToHSV(parsed, hsv);
@@ -144,13 +160,15 @@ public final class ColorPickerDialog {
                     refreshUi.run();
                     updatingText[0] = false;
                 } else {
+                    hexValid[0] = false;
                     tilHex.setError(context.getString(R.string.toast_invalid_hex));
                 }
+                updatePositiveButton.run();
             }
         });
 
         String[] presets = isPickingBackground ? BG_PRESETS : TEXT_PRESETS;
-        populatePresetRow(context, presetsRow1, presets, 0, 5, hex -> {
+        OnColorSelectedListener presetTap = hex -> {
             int parsed = Color.parseColor(hex);
             currentColor[0] = parsed;
             Color.colorToHSV(parsed, hsv);
@@ -158,27 +176,26 @@ public final class ColorPickerDialog {
             satValView.setHue(hsv[0]);
             satValView.setSatVal(hsv[1], hsv[2]);
             refreshUi.run();
-        });
-        populatePresetRow(context, presetsRow2, presets, 5, 10, hex -> {
-            int parsed = Color.parseColor(hex);
-            currentColor[0] = parsed;
-            Color.colorToHSV(parsed, hsv);
-            hueBarView.setHue(hsv[0]);
-            satValView.setHue(hsv[0]);
-            satValView.setSatVal(hsv[1], hsv[2]);
-            refreshUi.run();
-        });
+        };
+        populatePresetRow(context, presetsRow1, presets, 0, 5, presetTap);
+        populatePresetRow(context, presetsRow2, presets, 5, 10, presetTap);
 
-        new MaterialAlertDialogBuilder(context)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(context)
                 .setTitle(title)
                 .setView(dialogView)
-                .setPositiveButton(R.string.action_select, (dialog, which) -> {
-                    if (listener != null) {
+                .setPositiveButton(R.string.action_select, (d, which) -> {
+                    if (listener != null && hexValid[0]) {
                         listener.onColorSelected(ThemeColorUtils.toHex(currentColor[0]));
                     }
                 })
                 .setNegativeButton(R.string.action_cancel, null)
-                .show();
+                .create();
+
+        dialog.setOnShowListener(d -> {
+            positiveButtonHolder[0] = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+            updatePositiveButton.run();
+        });
+        dialog.show();
     }
 
     private static void populatePresetRow(
@@ -192,8 +209,17 @@ public final class ColorPickerDialog {
         row.removeAllViews();
         float density = context.getResources().getDisplayMetrics().density;
         int swatchSize = Math.round(36f * density);
+        int minTouchSize = Math.round(48f * density);
         int strokeColor = MaterialColors.getColor(
                 context, com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY);
+
+        int rippleResId = 0;
+        TypedArray typedArray = context.obtainStyledAttributes(new int[]{android.R.attr.selectableItemBackgroundBorderless});
+        try {
+            rippleResId = typedArray.getResourceId(0, 0);
+        } finally {
+            typedArray.recycle();
+        }
 
         for (int i = start; i < end; i++) {
             final String hex = presets[i];
@@ -201,21 +227,27 @@ public final class ColorPickerDialog {
 
             LinearLayout wrapper = new LinearLayout(context);
             wrapper.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            wrapper.setMinimumWidth(minTouchSize);
+            wrapper.setMinimumHeight(minTouchSize);
             wrapper.setGravity(Gravity.CENTER);
+            wrapper.setContentDescription(hex);
+            wrapper.setClickable(true);
+            wrapper.setFocusable(true);
+            if (rippleResId != 0) {
+                wrapper.setBackgroundResource(rippleResId);
+            }
+            wrapper.setOnClickListener(v -> onTap.onColorSelected(hex));
 
             View swatch = new View(context);
             LinearLayout.LayoutParams swatchParams = new LinearLayout.LayoutParams(swatchSize, swatchSize);
             swatch.setLayoutParams(swatchParams);
+            swatch.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
 
             GradientDrawable circle = new GradientDrawable();
             circle.setShape(GradientDrawable.OVAL);
             circle.setColor(color);
             circle.setStroke(Math.round(1.5f * density), strokeColor);
             swatch.setBackground(circle);
-            swatch.setContentDescription(hex);
-            swatch.setClickable(true);
-            swatch.setFocusable(true);
-            swatch.setOnClickListener(v -> onTap.onColorSelected(hex));
 
             wrapper.addView(swatch);
             row.addView(wrapper);
