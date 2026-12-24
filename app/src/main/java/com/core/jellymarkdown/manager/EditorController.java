@@ -32,16 +32,8 @@ public class EditorController {
         return isEditMode;
     }
 
-    public void setEditMode(boolean editMode) {
-        isEditMode = editMode;
-    }
-
     public String getOriginalEditMarkdown() {
         return originalEditMarkdown;
-    }
-
-    public void setOriginalEditMarkdown(String originalEditMarkdown) {
-        this.originalEditMarkdown = originalEditMarkdown;
     }
 
     public String getEditedText() {

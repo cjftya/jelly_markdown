@@ -70,15 +70,18 @@ public final class UriPermissionService {
         return authority != null && authority.contains("com.google.android.apps.docs");
     }
 
-    public void takePersistablePermission(Uri uri, int takeFlags) {
+    public boolean takePersistablePermission(Uri uri, int takeFlags) {
         try {
             getContentResolver().takePersistableUriPermission(uri, takeFlags);
+            return true;
         } catch (SecurityException e) {
             Log.e(TAG, "Failed to take persistable URI permission", e);
             try {
                 getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                return true;
             } catch (SecurityException se) {
                 Log.e(TAG, "Failed to take read-only persistable permission", se);
+                return false;
             }
         }
     }
